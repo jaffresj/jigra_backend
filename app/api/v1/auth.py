@@ -112,3 +112,20 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
         raise HTTPException(status_code=404, detail="User not found")
 
     return user
+
+
+@auth_router.get("/is_valid_token", response_model=bool)
+def is_valid_token(token: str) -> bool:
+    """
+    Vérifie si le jeton JWT est valide.
+
+    :param token: Jeton JWT à vérifier.
+    :type token: str
+    :return: True si le jeton est valide, False sinon.
+    :rtype: bool
+    """
+    try:
+        decode_access_token(token)
+        return True
+    except jwt.PyJWTError:
+        return False
