@@ -8,11 +8,16 @@ les fonctions nécessaires pour gérer les sessions et l'initialisation de la ba
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
 
-# URL de connexion à la base de données SQLite
-SQLALCHEMY_DATABASE_URL = "sqlite:///./db.sqlite"
+from app.utils.config import settings
 
 # Création du moteur SQLAlchemy
-engine = create_engine(SQLALCHEMY_DATABASE_URL, connect_args={"check_same_thread": False})
+
+if settings.APP_ENV == "test":
+    db_url = settings.TEST_DATABASE_URL
+else:
+    db_url = settings.DATABASE_URL
+
+engine = create_engine(db_url, connect_args={"check_same_thread": False})
 
 # Création de la session locale
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)

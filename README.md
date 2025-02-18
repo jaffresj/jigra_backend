@@ -46,3 +46,24 @@ SECRET_KEY=your_secret_key
 Lancer les tests unitaires :
 
 #### poetry run pytest tests/
+
+
+# Variable d'environnement
+
+# 🔧 Configuration de la base de données
+DATABASE_URL=sqlite:///./db.sqlite
+
+# 🔑 Clé secrète pour JWT / Authentification (Génère une clé forte en prod)
+SECRET_KEY=supersecretkey
+ALGORITHM="HS256"
+ACCESS_TOKEN_EXPIRE_MINUTES=30
+
+# ⚙️ Mode de l'application (dev ou prod)
+APP_ENV=development
+
+# 🚀 Configuration du serveur
+HOST=127.0.0.1
+PORT=8000
+RELOAD=True
+TEST_DATABASE_URL = "sqlite:///test.sqlite"
+DATABASE_URL = "sqlite:///db.sqlite"

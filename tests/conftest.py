@@ -5,51 +5,34 @@ Ce fichier configure une base de données SQLite de test et fournit
 une session SQLAlchemy utilisable dans les tests.
 """
 
+import os
 import pytest
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
+from fastapi.testclient import TestClient
+from app.database.config import Base, get_db, SessionLocal, engine
+from app.main import app
 
-from app.database.config import Base
-
-# URL de connexion à la base de données de test
-TEST_DATABASE_URL = "sqlite:///./test.sqlite"
-
-# Création d'un moteur de base de données spécifique aux tests
-test_engine = create_engine(TEST_DATABASE_URL, connect_args={"check_same_thread": False})
-
-# Création d'une session de base de données dédiée aux tests
-TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=test_engine)
+# Définir la variable d'environnement APP_ENV à "test"
+os.environ["APP_ENV"] = "test"
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture(scope="function")
 def setup_database():
     """
-    Fixture pour initialiser la base de données de test.
-
-    - Crée les tables nécessaires avant d'exécuter les tests.
-    - Supprime la base de données après les tests.
-
-    :yield: None
+    Fixture pour initialiser la base de données de test avant chaque test.
     """
     print("\n📌 Création de la base de données de test...")
-    Base.metadata.create_all(bind=test_engine)  # Création des tables de test
+    Base.metadata.create_all(bind=engine)  # Création des tables de test
     yield
     print("\n🗑️ Suppression de la base de données de test...")
-    Base.metadata.drop_all(bind=test_engine)  # Suppression après les tests
+    Base.metadata.drop_all(bind=engine)  # Suppression après chaque test
 
 
 @pytest.fixture(scope="function")
 def db_session(setup_database):
     """
     Fixture pour fournir une session SQLAlchemy de test.
-
-    - Ouvre une nouvelle session pour chaque test.
-    - Nettoie les changements après chaque test.
-
-    :yield: Session de test SQLAlchemy.
-    :rtype: sqlalchemy.orm.Session
     """
-    session = TestingSessionLocal()
+    session = SessionLocal()
     try:
         yield session
     finally:
@@ -60,17 +43,29 @@ def db_session(setup_database):
 def override_get_db(db_session):
     """
     Fixture pour remplacer la dépendance `get_db` par une session de test.
-
-    Cette fixture permet d'injecter la base de données de test
-    dans les endpoints FastAPI.
-
-    :param db_session: Session de base de données de test.
-    :type db_session: sqlalchemy.orm.Session
-    :yield: Fonction retournant la session de test.
-    :rtype: function
     """
 
     def _get_test_db():
         yield db_session
 
     return _get_test_db
+
+
+@pytest.fixture(autouse=True)
+def override_dependency(override_get_db):
+    """
+    Remplace automatiquement la dépendance get_db dans l'application
+    par la session de test.
+    """
+    app.dependency_overrides[get_db] = override_get_db
+    yield
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture(scope="session")
+def client():
+    """
+    Fixture pour fournir un TestClient de FastAPI pour toute la session de tests.
+    """
+    with TestClient(app) as client:
+        yield client
