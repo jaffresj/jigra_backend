@@ -29,6 +29,10 @@ def mock_env(monkeypatch):
     monkeypatch.setenv("SECRET_KEY", "test_secret")
     monkeypatch.setenv("ALGORITHM", "HS256")
     monkeypatch.setenv("ACCESS_TOKEN_EXPIRE_MINUTES", "60")
+    monkeypatch.setenv("SMTP_SERVER", "smtp.gmail.com")
+    monkeypatch.setenv("SMTP_PORT", "587")
+    monkeypatch.setenv("SMTP_EMAIL", "user@example.com")
+    monkeypatch.setenv("SMTP_PASSWORD", "password")
 
 
 def test_load_env(mock_env):
@@ -48,3 +52,7 @@ def test_load_env(mock_env):
     assert settings.SECRET_KEY == "test_secret", "SECRET_KEY mal chargé"
     assert settings.ALGORITHM == "HS256", "ALGORITHM mal chargé"
     assert settings.ACCESS_TOKEN_EXPIRE_MINUTES == 60, "ACCESS_TOKEN_EXPIRE_MINUTES mal chargé"
+    assert settings.SMTP_SERVER == "smtp.gmail.com", "SMTP_SERVER mal chargé"
+    assert settings.SMTP_PORT == 587, "SMTP_PORT mal chargé"
+    assert settings.SMTP_EMAIL == "user@example.com", "SMTP_EMAIL mal chargé"
+    assert settings.SMTP_PASSWORD == "password", "SMTP_PASSWORD mal chargé"

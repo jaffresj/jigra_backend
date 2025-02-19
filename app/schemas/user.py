@@ -1,4 +1,5 @@
-from pydantic import BaseModel, EmailStr
+from typing import Optional
+from pydantic import BaseModel, EmailStr, constr
 
 
 class UserBase(BaseModel):
@@ -34,3 +35,24 @@ class UserSignup(BaseModel):
     nom: str
     mail: EmailStr
     mot_de_passe: str
+
+class PasswordRecovery(BaseModel):
+    """
+    Schéma utilisé pour la récupération de mot de passe.
+
+    :ivar EmailStr mail: Adresse email de l'utilisateur.
+    """
+
+    mail: EmailStr
+
+
+class PasswordReset(BaseModel):
+    """
+    Schéma utilisé pour le changement de mot de passe via un token.
+
+    :ivar str token: Token de récupération de mot de passe.
+    :ivar str mot_de_passe: Nouveau mot de passe.
+    """
+
+    token: str
+    mot_de_passe: constr(min_length=6)

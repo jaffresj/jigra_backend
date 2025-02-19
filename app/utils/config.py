@@ -39,6 +39,10 @@ class Settings(BaseSettings):
     SECRET_KEY = os.getenv("SECRET_KEY", None)
     ALGORITHM = os.getenv("ALGORITHM", None)
     ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", 30))
+    SMTP_SERVER = os.getenv("SMTP_SERVER", "smtp.gmail.com")
+    SMTP_PORT = int(os.getenv("SMTP_PORT", 587))
+    SMTP_EMAIL = os.getenv("SMTP_EMAIL", None)
+    SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", None)
 
 
 # Instance globale des paramètres
