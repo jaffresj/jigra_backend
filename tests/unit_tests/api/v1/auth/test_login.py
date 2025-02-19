@@ -1,4 +1,6 @@
+from app.models.role import Role
 from app.models.user import User
+from app.models.user_role import UserRole
 from app.utils.security import hash_password
 
 
@@ -14,7 +16,13 @@ def test_login_success(client, db_session):
         mail="john.doe@example.com",
         mot_de_passe=password,
     )
+
     db_session.add(user)
+    db_session.flush()
+    
+    user_role = UserRole(user_fk=user.id, role_fk="chercheur")
+
+    db_session.add(user_role)
     db_session.commit()
 
     response = client.post(
@@ -39,6 +47,11 @@ def test_login_invalid_password(client, db_session):
         mot_de_passe=password,
     )
     db_session.add(user)
+    db_session.flush()
+    
+    user_role = UserRole(user_fk=user.id, role_fk="chercheur")
+
+    db_session.add(user_role)
     db_session.commit()
 
     response = client.post(
