@@ -25,6 +25,9 @@ RUN poetry config virtualenvs.create false && \
 # Copier l'ensemble du code source dans le container
 COPY . /app
 
+# Exécuter les tests présents dans le dossier /tests/
+RUN poetry run pytest tests/
+
 # Exposer le port par défaut (ici 8000 pour uvicorn)
 EXPOSE 8000
 
