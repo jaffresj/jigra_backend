@@ -11,6 +11,8 @@ from sqlalchemy.orm import Session
 
 from app.database.config import get_db
 from app.models.user import User
+from app.models.role import Role
+from app.models.user_role import UserRole
 from app.schemas.user import UserResponse, UserSignup
 from app.utils.config import settings
 from app.utils.security import (
@@ -43,6 +45,11 @@ def signup(user_data: UserSignup, db: Session = Depends(get_db)):
     if existing_user:
         raise HTTPException(status_code=401, detail="Email already taken")
 
+    # Vérfier si le rôle existe
+    role = db.query(Role).filter(Role.nom == user_data.role).first()
+    if not role:
+        raise HTTPException(status_code=404, detail="Role not found")
+
     # Hacher le mot de passe
     hashed_password = hash_password(user_data.mot_de_passe)
 
@@ -55,6 +62,12 @@ def signup(user_data: UserSignup, db: Session = Depends(get_db)):
     )
 
     db.add(new_user)
+    db.flush()
+    
+    # Ajouter le rôle à l'utilisateur
+    new_user_role = UserRole(user_fk=new_user.id, role_fk=user_data.role)
+
+    db.add(new_user_role)
     db.commit()
     db.refresh(new_user)
     return new_user
@@ -77,8 +90,12 @@ def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depend
     if not user or not verify_password(form_data.password, user.mot_de_passe):
         raise HTTPException(status_code=401, detail="Incorrect email or password")
 
+    user_role = db.query(UserRole).filter(UserRole.user_fk == user.id).first()
+    if not user_role:
+        raise HTTPException(status_code=404, detail="User role not found")
+
     access_token = create_access_token(
-        data={"sub": user.mail},
+        data={"sub": user.id, "mail": user.mail, "given_name": user.prenom, "family_name": user.nom, "role": user_role.role_fk},
         expires_delta=timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
     )
     return {"access_token": access_token, "token_type": "bearer"}
