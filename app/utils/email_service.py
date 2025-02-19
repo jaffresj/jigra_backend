@@ -1,12 +1,10 @@
-"""
-Service d'envoi d'emails.
-
-Gère l'envoi des emails d'inscription et de récupération de mot de passe.
-"""
-
+import logging
 import smtplib
 from email.mime.text import MIMEText
 from app.utils.config import settings
+
+logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)
 
 def send_email(subject: str, body: str, recipient: str, sender: str = None, subtype: str = "plain"):
     """
@@ -32,8 +30,10 @@ def send_email(subject: str, body: str, recipient: str, sender: str = None, subt
             server.starttls()
             server.login(settings.SMTP_EMAIL, settings.SMTP_PASSWORD)
             server.sendmail(sender, recipient, msg.as_string())
+            logger.info(f"✅ Email envoyé à {recipient}")
     except Exception as e:
-        raise Exception(f"Erreur lors de l'envoi de l'email : {e}")
+        logger.error(f"❌ Erreur lors de l'envoi de l'email : {e}")
+        raise  # Relance l'exception pour que le test la capture
 
 def send_password_reset_email(email: str, token: str):
     """
@@ -47,5 +47,4 @@ def send_password_reset_email(email: str, token: str):
     reset_link = f"{settings.HOST}/reset-password?token={token}"
     body = f"Cliquez sur le lien suivant pour réinitialiser votre mot de passe : {reset_link}"
     
-    # Appel de la fonction généraliste pour envoyer l'email
     send_email(subject, body, email)

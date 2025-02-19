@@ -30,8 +30,9 @@ def test_user(db_session: Session):
 
 def test_recuperation_mot_de_passe_success(db_session: Session, test_user, monkeypatch):
     """Test l'envoi d'un email de récupération."""
-    # Remplace la fonction d'envoi d'email par une version factice qui ne fait rien
-    monkeypatch.setattr("app.utils.email_service.send_password_reset_email", lambda email, token: None)
+    
+    monkeypatch.setattr("app.api.v1.users.send_password_reset_email", lambda email, token: None)
+
 
     response = client.post(
         "/api/v1/users/recuperation_mot_de_passe",
