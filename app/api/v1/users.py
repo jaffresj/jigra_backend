@@ -7,10 +7,13 @@ Permet la récupération et le changement de mot de passe.
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app.database.config import get_db
+from fastapi.security import OAuth2PasswordBearer
 from app.models.user import User
-from app.schemas.user import PasswordRecovery, PasswordReset
+from app.schemas.user import ChangePasswordRequest, PasswordRecovery, PasswordReset
 from app.utils.security import hash_password, verify_password, create_access_token, decode_access_token
 from app.utils.email_service import send_password_reset_email
+
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
 users_router = APIRouter(prefix="/users", tags=["users"])
 
@@ -23,7 +26,7 @@ def recover_password(password_recovery: PasswordRecovery, db: Session = Depends(
     if not user:
         raise HTTPException(status_code=400, detail="Mail not found")
 
-    reset_token = create_access_token({"sub": user.mail})
+    reset_token = create_access_token({"sub": str(user.id)})
     send_password_reset_email(user.mail, reset_token)
     return {"message": "Password reset email sent"}
 
@@ -44,5 +47,25 @@ def reset_password(password_reset: PasswordReset, db: Session = Depends(get_db))
         raise HTTPException(status_code=404, detail="User not found")
 
     user.mot_de_passe = hash_password(password_reset.mot_de_passe)
+    db.commit()
+    return {"message": "Password successfully changed"}
+
+
+@users_router.post("/modifier_mot_de_passe", status_code=status.HTTP_200_OK)
+def change_password(
+    payload: ChangePasswordRequest,
+    token: str = Depends(oauth2_scheme),
+    db: Session = Depends(get_db)
+):
+    try:
+        token_payload = decode_access_token(token)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid token")
+    user = db.query(User).filter(User.id == token_payload["sub"]).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    if not verify_password(payload.old_password, user.mot_de_passe):
+        raise HTTPException(status_code=400, detail="Incorrect password")
+    user.mot_de_passe = hash_password(payload.new_password)
     db.commit()
     return {"message": "Password successfully changed"}
