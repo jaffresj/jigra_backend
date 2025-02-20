@@ -58,3 +58,14 @@ class PasswordReset(BaseModel):
 
     token: str
     mot_de_passe: constr(min_length=6)
+
+class ChangePasswordRequest(BaseModel):
+    """
+    Schéma utilisé pour la modification du mot de passe.
+
+    :ivar str old_password: Ancien mot de passe.
+    :ivar str new_password: Nouveau mot de passe.
+    """
+
+    old_password: str
+    new_password: str
