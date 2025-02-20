@@ -35,7 +35,7 @@ def send_email(subject: str, body: str, recipient: str, sender: str = None, subt
         logger.error(f"❌ Erreur lors de l'envoi de l'email : {e}")
         raise  # Relance l'exception pour que le test la capture
 
-def send_password_reset_email(email: str, token: str):
+def send_password_reset_email(email: str, token: str, url: str = f"{settings.HOST}/reset-password"):
     """
     Envoie un email de récupération de mot de passe contenant un lien avec un token.
 
@@ -44,7 +44,7 @@ def send_password_reset_email(email: str, token: str):
     :raises Exception: Si l'envoi échoue.
     """
     subject = "Réinitialisation de votre mot de passe"
-    reset_link = f"{settings.HOST}/reset-password?token={token}"
+    reset_link = f"{url}?token={token}"
     body = f"Cliquez sur le lien suivant pour réinitialiser votre mot de passe : {reset_link}"
     
     send_email(subject, body, email)

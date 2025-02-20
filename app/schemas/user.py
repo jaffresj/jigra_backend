@@ -43,9 +43,11 @@ class PasswordRecovery(BaseModel):
     Schéma utilisé pour la récupération de mot de passe.
 
     :ivar EmailStr mail: Adresse email de l'utilisateur.
+    :ivar Optional[str] url: URL à utiliser pour la réinitialisation du mot de passe.
     """
 
     mail: EmailStr
+    url: Optional[str] = None
 
 
 class PasswordReset(BaseModel):

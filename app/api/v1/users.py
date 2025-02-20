@@ -27,7 +27,8 @@ def recover_password(password_recovery: PasswordRecovery, db: Session = Depends(
         raise HTTPException(status_code=400, detail="Mail not found")
 
     reset_token = create_access_token({"sub": str(user.id)})
-    send_password_reset_email(user.mail, reset_token)
+    url = password_recovery.url
+    send_password_reset_email(user.mail, reset_token, url)
     return {"message": "Password reset email sent"}
 
 
