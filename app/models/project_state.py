@@ -4,20 +4,44 @@ Modèle Project_State - Définit les états d’un projet.
 Exemples d’états : "En cours", "Terminé", "Annulé".
 """
 
-from sqlalchemy import Column, String
+import enum
+
+from sqlalchemy import Column, Enum
+
 from app.database.config import Base
+
+
+class ProjectStateEnum(str, enum.Enum):
+    """
+    Énumération des états possibles d'un projet.
+
+    Cette énumération définit les différents états qu'un projet peut avoir, garantissant ainsi la cohérence
+    des valeurs utilisées pour représenter l'état d'un projet.
+
+    :param EN_COURS: État indiquant que le projet est en cours.
+    :type EN_COURS: str
+    :param TERMINE: État indiquant que le projet est terminé.
+    :type TERMINE: str
+    :param ANNULE: État indiquant que le projet est annulé.
+    :type ANNULE: str
+    """
+
+    EN_COURS = "En cours"
+    TERMINE = "Terminé"
+    ANNULE = "Annulé"
 
 
 class ProjectState(Base):
     """
     Modèle SQLAlchemy pour définir les différents états possibles d’un projet.
 
-    Attributes:
-        state (str): Nom de l'état (ex: "En cours", "Terminé").
+    Ce modèle représente les états qu'un projet peut avoir, tels que "En cours", "Terminé", "Annulé", etc.
+    Chaque état est défini par une énumération pour garantir la cohérence des valeurs.
+
+    :param state: Nom de l'état du projet (ex: "En cours", "Terminé", "Annulé").
+    :type state: str
     """
 
     __tablename__ = "project_state"
 
-    state = Column(String(255), primary_key=True)
-    
-    __table_args__ = ({"check": "state IN ('En cours', 'Terminé', 'Annulé')"})
+    state = Column(Enum(ProjectStateEnum), primary_key=True)

@@ -1,8 +1,10 @@
+from datetime import timedelta, datetime, timezone
+
 import jwt
 import pytest
-from datetime import timedelta, datetime, timezone
-from app.utils.security import create_access_token, decode_access_token
+
 from app.utils.config import settings
+from app.utils.security import create_access_token, decode_access_token
 
 
 def test_create_access_token_valid():

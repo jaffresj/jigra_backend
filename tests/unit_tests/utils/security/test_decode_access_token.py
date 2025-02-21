@@ -1,6 +1,8 @@
-import pytest
-import jwt
 from datetime import timedelta
+
+import jwt
+import pytest
+
 from app.utils.security import create_access_token, decode_access_token
 
 

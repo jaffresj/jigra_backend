@@ -2,6 +2,7 @@
 Tests unitaires pour l'endpoint /auth/signup.
 """
 
+from app.models import RoleEnum
 from app.models.user import User
 from app.models.user_role import UserRole
 
@@ -11,12 +12,12 @@ def test_signup_success(client, db_session):
     Teste l'inscription d'un nouvel utilisateur avec succès.
     """
     response = client.post(
-        "api/v1/auth/signup",
+        "/api/v1/auth/signup",
         json={
             "prenom": "John",
             "nom": "Doe",
             "mail": "john.doe@example.com",
-            "role": "chercheur",
+            "role": RoleEnum.CHERCHEUR,
             "mot_de_passe": "password123",
         },
     )
@@ -40,7 +41,7 @@ def test_signup_email_already_taken(client, db_session):
 
     db_session.add(existing_user)
     db_session.flush()
-    
+
     user_role = UserRole(user_fk=existing_user.id, role_fk="chercheur")
 
     db_session.add(user_role)
@@ -53,11 +54,12 @@ def test_signup_email_already_taken(client, db_session):
             "nom": "Doe",
             "mail": "jane.doe@example.com",
             "role": "chercheur",
-            "mot_de_passe": "password123"
+            "mot_de_passe": "password123",
         },
     )
     assert response.status_code == 401
     assert response.json()["detail"] == "Email already taken"
+
 
 def test_signup_role_not_exists(client, db_session):
     """
@@ -70,7 +72,7 @@ def test_signup_role_not_exists(client, db_session):
             "nom": "Doe",
             "mail": "jane.doe@example.com",
             "role": "pdf",
-            "mot_de_passe": "password123"
+            "mot_de_passe": "password123",
         },
     )
     assert response.status_code == 404

@@ -1,10 +1,24 @@
+# schemas/user.py
+
+"""
+Module définissant les schémas Pydantic pour la gestion des utilisateurs.
+
+Ce module contient les schémas de base, d'inscription et de réponse pour les utilisateurs,
+permettant de valider et de structurer les données utilisateurs dans le cadre d'une application.
+"""
 from typing import Optional
+
 from pydantic import BaseModel, EmailStr, constr
 
 
 class UserBase(BaseModel):
     """
-    Schéma de base d'un utilisateur.
+    Schéma de base pour un utilisateur.
+
+    Ce schéma définit les attributs fondamentaux d'un utilisateur, utilisés pour la validation des données.
+
+    :param mail: Adresse email de l'utilisateur.
+    :type mail: EmailStr
     """
 
     mail: EmailStr
@@ -13,23 +27,33 @@ class UserBase(BaseModel):
 class UserResponse(UserBase):
     """
     Schéma de réponse après création d'un utilisateur.
+
+    Hérite de `UserBase` et inclut un identifiant unique pour l'utilisateur.
+
+    :param id: Identifiant unique de l'utilisateur.
+    :type id: int
     """
 
     id: int
 
     class Config:
-        from_attributes = True
+        orm_mode = True
 
 
 class UserSignup(BaseModel):
     """
-    Schéma de création d'un compte utilisateur pour l'inscription.
+    Schéma utilisé pour l'inscription d'un utilisateur.
 
-    :ivar str prenom: Prénom de l'utilisateur.
-    :ivar str nom: Nom de famille de l'utilisateur.
-    :ivar EmailStr mail: Adresse email de l'utilisateur.
-    :ivar str role: Rôle de l'utilisateur (chercheur, partenaire industriel).
-    :ivar str mot_de_passe: Mot de passe choisi par l'utilisateur.
+    Ce schéma inclut les informations nécessaires à la création d'un compte utilisateur.
+
+    :param prenom: Prénom de l'utilisateur.
+    :type prenom: str
+    :param nom: Nom de famille de l'utilisateur.
+    :type nom: str
+    :param mail: Adresse email de l'utilisateur.
+    :type mail: EmailStr
+    :param mot_de_passe: Mot de passe choisi par l'utilisateur.
+    :type mot_de_passe: str
     """
 
     prenom: str
@@ -37,6 +61,7 @@ class UserSignup(BaseModel):
     mail: EmailStr
     role: str
     mot_de_passe: str
+
 
 class PasswordRecovery(BaseModel):
     """
@@ -59,7 +84,8 @@ class PasswordReset(BaseModel):
     """
 
     token: str
-    mot_de_passe: constr(min_length=6)
+    mot_de_passe: constr(min_length=6)  # type: ignore
+
 
 class ChangePasswordRequest(BaseModel):
     """

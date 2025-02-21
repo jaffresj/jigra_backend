@@ -6,6 +6,7 @@ et expose les paramètres sous forme d'une classe `Settings` pour une gestion ce
 """
 
 import os
+
 from dotenv import load_dotenv
 from pydantic.v1 import BaseSettings
 
