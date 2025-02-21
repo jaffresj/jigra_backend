@@ -108,8 +108,12 @@ def create_project(
         archived=False,
     )
     db.add(new_project)
-    db.commit()
+    db.flush()  # Envoie l'objet dans la BD pour qu'il devienne persistant
     db.refresh(new_project)
+
+    new_project.users.append(user)
+
+    db.commit()
 
     # Créer l'association entre le projet et son état
     project_state_association = ProjectStateAssociation(
@@ -129,6 +133,7 @@ def create_project(
     db.commit()
 
     return new_project
+
 
 
 @project_routeur.get("/get_projects_for_a_user", response_model=List[ProjectMembershipStatus])
@@ -275,6 +280,10 @@ def get_project_users(nom: str, db: Session = Depends(get_db)):
     if not project:
         raise HTTPException(status_code=400, detail="Can't find this project")
     users = getattr(project, "users", [])
+
+    for user in users:
+        user.password = None
+
     return {"users": users}
 
 
