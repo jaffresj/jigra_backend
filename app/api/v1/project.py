@@ -43,7 +43,7 @@ et administrateurs au sein d'un projet.
   - Modifier les informations du projet.
 - Un administrateur ne peut pas supprimer le dernier administrateur du projet.
 """
-
+from typing import List
 
 from fastapi import APIRouter, HTTPException, Depends
 from sqlalchemy.orm import Session
@@ -63,6 +63,7 @@ from app.schemas.project import (
     ProjectResponse,
     ProjectStateResponse,
     ProjectStateBase,
+    ProjectMembershipStatus,
 )
 from app.schemas.step import StepCreate, StepResponse, StepUpdate
 from app.utils.security import current_user
@@ -128,6 +129,26 @@ def create_project(
     db.commit()
 
     return new_project
+
+
+@project_routeur.get("/get_projects_for_a_user", response_model=List[ProjectMembershipStatus])
+def get_projects_for_a_user(db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """
+    Récupère tous les projets dans lesquels l'utilisateur connecté est membre,
+    en retournant uniquement le nom du projet et s'il y est administrateur.
+    """
+    # Récupérer la liste des identifiants des projets pour lesquels l'utilisateur est admin
+    admin_project_ids = {admin_assoc.project_fk for admin_assoc in user.project_admin_associations}
+
+    results = []
+    for project in user.projects:
+        results.append(
+            ProjectMembershipStatus(
+                project_name=project.nom, is_admin=(project.id in admin_project_ids)
+            )
+        )
+
+    return results
 
 
 @project_routeur.get("/{nom}/state", response_model=ProjectStateResponse)

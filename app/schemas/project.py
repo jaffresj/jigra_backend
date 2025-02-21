@@ -128,3 +128,12 @@ class ProjectStateResponse(ProjectStateBase):
 
     class Config:
         orm_mode = True
+
+
+class ProjectMembershipStatus(BaseModel):
+    """
+    Schéma de sortie décrivant la participation d'un utilisateur à un projet.
+    """
+
+    project_name: str
+    is_admin: bool
