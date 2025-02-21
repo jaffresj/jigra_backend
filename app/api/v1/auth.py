@@ -10,8 +10,8 @@ from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 
 from app.database.config import get_db
+from app.models.role import Role, RoleEnum
 from app.models.user import User
-from app.models.role import Role
 from app.models.user_role import UserRole
 from app.schemas.user import UserResponse, UserSignup
 from app.utils.config import settings
@@ -29,7 +29,8 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 @auth_router.post("/signup", response_model=UserResponse)
 def signup(user_data: UserSignup, db: Session = Depends(get_db)):
     """
-    Crée un nouveau compte utilisateur.
+    Crée un nouveau compte utilisateur. Si le rôle n'existe pas en base mais est valide dans RoleEnum,
+    il est créé automatiquement.
 
     :param user_data: Données d'inscription comprenant prenom, nom, mail, mot_de_passe.
     :type user_data: UserSignup
@@ -39,16 +40,26 @@ def signup(user_data: UserSignup, db: Session = Depends(get_db)):
     :rtype: UserResponse
 
     Si l'email est déjà utilisé, renvoie une erreur 401.
+    Si le rôle n'est pas dans RoleEnum, renvoie une erreur 404.
     """
+
     # Vérifier si l'email existe déjà
     existing_user = db.query(User).filter(User.mail == user_data.mail).first()
     if existing_user:
         raise HTTPException(status_code=401, detail="Email already taken")
 
-    # Vérfier si le rôle existe
+    # Vérifier si le rôle appartient bien à RoleEnum
+    if user_data.role not in RoleEnum.__members__.values():
+        raise HTTPException(status_code=404, detail="Role not found")
+
+    # Vérifier si le rôle existe déjà en base, sinon le créer
     role = db.query(Role).filter(Role.nom == user_data.role).first()
     if not role:
-        raise HTTPException(status_code=404, detail="Role not found")
+        role = Role(
+            nom=user_data.role, permission=""
+        )  # Ajoute des permissions par défaut si nécessaire
+        db.add(role)
+        db.flush()
 
     # Hacher le mot de passe
     hashed_password = hash_password(user_data.mot_de_passe)
@@ -63,9 +74,9 @@ def signup(user_data: UserSignup, db: Session = Depends(get_db)):
 
     db.add(new_user)
     db.flush()
-    
+
     # Ajouter le rôle à l'utilisateur
-    new_user_role = UserRole(user_fk=new_user.id, role_fk=user_data.role)
+    new_user_role = UserRole(user_fk=new_user.id, role_fk=role.nom)
 
     db.add(new_user_role)
     db.commit()
@@ -95,7 +106,13 @@ def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depend
         raise HTTPException(status_code=404, detail="User role not found")
 
     access_token = create_access_token(
-        data={"sub": str(user.id), "mail": user.mail, "given_name": user.prenom, "family_name": user.nom, "role": user_role.role_fk},
+        data={
+            "sub": str(user.id),
+            "mail": user.mail,
+            "given_name": user.prenom,
+            "family_name": user.nom,
+            "role": user_role.role_fk,
+        },
         expires_delta=timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
     )
     return {"access_token": access_token, "token_type": "bearer"}

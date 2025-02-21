@@ -1,12 +1,15 @@
 import smtplib
-import pytest
 from email import message_from_string
+
+import pytest
+
 from app.utils import email_service
 from app.utils.config import settings
-from email.mime.text import MIMEText
+
 
 class FakeSMTP:
-    """ Classe factice pour simuler smtplib.SMTP. """
+    """Classe factice pour simuler smtplib.SMTP."""
+
     def __init__(self, server, port):
         self.server = server
         self.port = port
@@ -29,8 +32,9 @@ class FakeSMTP:
     def __exit__(self, exc_type, exc_val, traceback):
         pass
 
+
 def test_send_email_success(monkeypatch, caplog):
-    """ Vérifie que send_email fonctionne correctement et logge le succès. """
+    """Vérifie que send_email fonctionne correctement et logge le succès."""
     fake_smtp = FakeSMTP(settings.SMTP_SERVER, settings.SMTP_PORT)
     monkeypatch.setattr(smtplib, "SMTP", lambda server, port: fake_smtp)
 
@@ -53,23 +57,30 @@ def test_send_email_success(monkeypatch, caplog):
     msg_obj = message_from_string(message)
     payload = msg_obj.get_payload(decode=True).decode("utf-8")
     assert body in payload, "Le corps de l'email doit être correct."
-    
+
     # Vérification des logs
     assert f"✅ Email envoyé à {recipient}" in caplog.text
 
+
 def test_send_email_failure(monkeypatch, caplog):
-    """ Simule un échec d'envoi d'email et vérifie que l'erreur est loggée. """
+    """Simule un échec d'envoi d'email et vérifie que l'erreur est loggée."""
+
     class FakeSMTPFailure:
         def __init__(self, server, port):
             pass
+
         def starttls(self):
             pass
+
         def login(self, email, password):
             raise Exception("Échec du login")
+
         def sendmail(self, sender, recipient, message):
             pass
+
         def __enter__(self):
             return self
+
         def __exit__(self, exc_type, exc_val, traceback):
             pass
 
@@ -86,8 +97,9 @@ def test_send_email_failure(monkeypatch, caplog):
     # Vérification des logs
     assert "❌ Erreur lors de l'envoi de l'email" in caplog.text
 
+
 def test_send_password_reset_email(monkeypatch, caplog):
-    """ Vérifie que send_password_reset_email génère bien un email de reset. """
+    """Vérifie que send_password_reset_email génère bien un email de reset."""
     fake_smtp = FakeSMTP(settings.SMTP_SERVER, settings.SMTP_PORT)
     monkeypatch.setattr(smtplib, "SMTP", lambda server, port: fake_smtp)
 
@@ -109,7 +121,9 @@ def test_send_password_reset_email(monkeypatch, caplog):
     payload = msg_obj.get_payload(decode=True).decode("utf-8")
 
     expected_link = f"{reset_url}?token={test_token}"
-    assert expected_link in payload, f"Le lien de reset doit être correct. Attendu: {expected_link}, Reçu: {payload}"
+    assert (
+        expected_link in payload
+    ), f"Le lien de reset doit être correct. Attendu: {expected_link}, Reçu: {payload}"
 
     # Vérification des logs
     assert f"✅ Email envoyé à {test_email}" in caplog.text

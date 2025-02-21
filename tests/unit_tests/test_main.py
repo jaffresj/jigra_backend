@@ -5,7 +5,6 @@ Ces tests vérifient que l'API démarre correctement et que les endpoints foncti
 notamment la gestion du cycle de vie via `lifespan` et la configuration du middleware CORS.
 """
 
-import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app

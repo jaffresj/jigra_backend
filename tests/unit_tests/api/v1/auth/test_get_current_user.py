@@ -1,6 +1,7 @@
+from datetime import timedelta
+
 from app.models.user import User
 from app.utils.security import create_access_token, hash_password
-from datetime import timedelta
 
 
 def test_get_current_user_success(client, db_session):

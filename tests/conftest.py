@@ -6,10 +6,15 @@ une session SQLAlchemy utilisable dans les tests.
 """
 
 import os
+
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
+
 from app.database.config import Base, get_db, SessionLocal, engine
 from app.main import app
+from app.models import User
+from app.utils.security import current_user, hash_password
 
 # Définir la variable d'environnement APP_ENV à "test"
 os.environ["APP_ENV"] = "test"
@@ -69,3 +74,61 @@ def client():
     """
     with TestClient(app) as client:
         yield client
+
+
+@pytest.fixture(autouse=True)
+def override_current_user(client, db_session):
+    """
+    Override la dépendance `current_user` avec un utilisateur factice (id=1).
+
+    Cet utilisateur est utilisé comme administrateur potentiel pour les tests.
+
+    :param client: Instance du client de test FastAPI.
+    :type client: TestClient
+    :param db_session: Session SQLAlchemy de test.
+    :type db_session: Session
+    """
+    dummy_user = User(
+        id=1, nom="Test", prenom="User", mail="test@example.com", mot_de_passe="hashed"
+    )
+    db_session.add(dummy_user)
+    db_session.commit()
+    client.app.dependency_overrides[current_user] = lambda: dummy_user
+    yield
+    client.app.dependency_overrides.pop(current_user, None)
+
+
+@pytest.fixture
+def fake_user(db_session: Session):
+    """Crée un utilisateur de test."""
+    db_session.query(User).filter(User.mail == "test@example.com").delete()
+    db_session.commit()
+
+    user = User(
+        nom="Test",
+        prenom="User",
+        mail="test@example.com",
+        mot_de_passe=hash_password("oldpassword"),
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+    return user
+
+
+@pytest.fixture
+def fake_user_with_unverified_content(db_session: Session):
+    """Crée un utilisateur de test."""
+    db_session.query(User).filter(User.mail == "test@example.com").delete()
+    db_session.commit()
+
+    user = User(
+        nom="Test",
+        prenom="User",
+        mail="test@example.com",
+        mot_de_passe="hashedpassword",  # Pour ce test, le contenu n'est pas vérifié
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+    return user

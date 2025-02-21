@@ -1,4 +1,3 @@
-from app.models.role import Role
 from app.models.user import User
 from app.models.user_role import UserRole
 from app.utils.security import hash_password
@@ -19,7 +18,7 @@ def test_login_success(client, db_session):
 
     db_session.add(user)
     db_session.flush()
-    
+
     user_role = UserRole(user_fk=user.id, role_fk="chercheur")
 
     db_session.add(user_role)
@@ -48,7 +47,7 @@ def test_login_invalid_password(client, db_session):
     )
     db_session.add(user)
     db_session.flush()
-    
+
     user_role = UserRole(user_fk=user.id, role_fk="chercheur")
 
     db_session.add(user_role)

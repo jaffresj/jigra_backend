@@ -5,17 +5,24 @@ Permet la récupération et le changement de mot de passe.
 """
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
-from app.database.config import get_db
 from fastapi.security import OAuth2PasswordBearer
+from sqlalchemy.orm import Session
+
+from app.database.config import get_db
 from app.models.user import User
 from app.schemas.user import ChangePasswordRequest, PasswordRecovery, PasswordReset
-from app.utils.security import hash_password, verify_password, create_access_token, decode_access_token
 from app.utils.email_service import send_password_reset_email
+from app.utils.security import (
+    hash_password,
+    verify_password,
+    create_access_token,
+    decode_access_token,
+)
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
 users_router = APIRouter(prefix="/users", tags=["users"])
+
 
 @users_router.post("/recuperation_mot_de_passe", status_code=status.HTTP_200_OK)
 def recover_password(password_recovery: PasswordRecovery, db: Session = Depends(get_db)):
@@ -27,8 +34,16 @@ def recover_password(password_recovery: PasswordRecovery, db: Session = Depends(
         raise HTTPException(status_code=400, detail="Mail not found")
 
     reset_token = create_access_token({"sub": str(user.id)})
+
+    user_email = getattr(user, "mail")
+    if not user_email:
+        raise HTTPException(status_code=400, detail="Email not found")
+
     url = password_recovery.url
-    send_password_reset_email(user.mail, reset_token, url)
+    if not url:
+        raise HTTPException(status_code=400, detail="Invalid or missing URL")
+
+    send_password_reset_email(user_email, reset_token, url)
     return {"message": "Password reset email sent"}
 
 
@@ -56,7 +71,7 @@ def reset_password(password_reset: PasswordReset, db: Session = Depends(get_db))
 def change_password(
     payload: ChangePasswordRequest,
     token: str = Depends(oauth2_scheme),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     try:
         token_payload = decode_access_token(token)

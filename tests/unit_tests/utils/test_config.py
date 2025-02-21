@@ -5,8 +5,6 @@ Ces tests vérifient que les variables d'environnement sont bien chargées
 et que les valeurs par défaut fonctionnent correctement.
 """
 
-import os
-
 import pytest
 
 from app.utils.config import Settings
