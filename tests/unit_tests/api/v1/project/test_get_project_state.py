@@ -34,10 +34,6 @@ def project_with_state(db_session):
     :return: Nom du projet et état associé.
     :rtype: Tuple[str, str]
     """
-    # Ajouter un état valide
-    state = ProjectState(state=ProjectStateEnum.EN_COURS.value)
-    db_session.add(state)
-    db_session.commit()
 
     # Créer un projet
     project = Project(nom="ProjetTest", description="Projet de test")
@@ -46,12 +42,12 @@ def project_with_state(db_session):
 
     # Associer le projet à l'état
     association = ProjectStateAssociation(
-        project_fk=project.id, state_fk=state.state  # Utiliser la valeur de l'Enum
+        project_fk=project.id, state_fk=ProjectStateEnum.EN_COURS
     )
     db_session.add(association)
     db_session.commit()
 
-    return project.nom, state.state
+    return project.nom, ProjectStateEnum.EN_COURS.value
 
 
 def test_get_project_state_success(client, db_session, project_with_state):

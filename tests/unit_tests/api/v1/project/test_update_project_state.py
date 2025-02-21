@@ -55,10 +55,6 @@ def project_with_state(db_session):
     :return: Tuple contenant (projet, état initial).
     :rtype: tuple(Project, str)
     """
-    # Ajouter un état initial dans la table ProjectState
-    state_initial = ProjectState(state=ProjectStateEnum.EN_COURS.value)
-    db_session.add(state_initial)
-    db_session.commit()
 
     # Créer le projet
     project = Project(nom="ProjetAvecEtat", description="Projet avec état initial")
@@ -66,11 +62,11 @@ def project_with_state(db_session):
     db_session.commit()
 
     # Créer l'association entre le projet et l'état
-    association = ProjectStateAssociation(project_fk=project.id, state_fk=state_initial.state)
+    association = ProjectStateAssociation(project_fk=project.id, state_fk=ProjectStateEnum.EN_COURS)
     db_session.add(association)
     db_session.commit()
 
-    return project, state_initial.state
+    return project, ProjectStateEnum.EN_COURS.value
 
 
 def test_update_project_state_success_existing_association(client, db_session, project_with_state):
@@ -86,17 +82,11 @@ def test_update_project_state_success_existing_association(client, db_session, p
     """
     project, old_state = project_with_state
 
-    # Ajouter un nouvel état valide dans la table ProjectState
-    new_state_value = ProjectStateEnum.TERMINE.value
-    new_state = ProjectState(state=new_state_value)
-    db_session.add(new_state)
-    db_session.commit()
-
-    payload = {"state": new_state_value}
+    payload = {"state": ProjectStateEnum.TERMINE.value}
     response = client.put(f"/api/v1/projet/{project.nom}/state", json=payload)
     assert response.status_code == 200
     data = response.json()
-    assert data["state"] == new_state_value
+    assert data["state"] == ProjectStateEnum.TERMINE.value
 
 
 def test_update_project_state_success_no_existing_association(
@@ -112,17 +102,12 @@ def test_update_project_state_success_no_existing_association(
     :param project_without_state: Projet sans état associé.
     :type project_without_state: Project
     """
-    # Ajouter un nouvel état valide dans la table ProjectState
-    new_state_value = ProjectStateEnum.TERMINE.value
-    new_state = ProjectState(state=new_state_value)
-    db_session.add(new_state)
-    db_session.commit()
 
-    payload = {"state": new_state_value}
+    payload = {"state": ProjectStateEnum.EN_COURS.value}
     response = client.put(f"/api/v1/projet/{project_without_state.nom}/state", json=payload)
     assert response.status_code == 200
     data = response.json()
-    assert data["state"] == new_state_value
+    assert data["state"] == ProjectStateEnum.EN_COURS.value
 
 
 def test_update_project_state_project_not_found(client):
