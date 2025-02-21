@@ -6,7 +6,7 @@ Exemples d’états : "En cours", "Terminé", "Annulé".
 
 import enum
 
-from sqlalchemy import Column, Enum
+from sqlalchemy import Column, Enum, event
 
 from app.database.config import Base
 
@@ -45,3 +45,16 @@ class ProjectState(Base):
     __tablename__ = "project_state"
 
     state = Column(Enum(ProjectStateEnum), primary_key=True)
+
+@event.listens_for(ProjectState.__table__, "after_create")
+def insert_default_project_states(target, connection, **kw):
+    # La table ProjectState vient juste d'être créée
+    # On insère les états par défaut
+    connection.execute(
+        target.insert(),
+        [
+            {"state": ProjectStateEnum.EN_COURS},
+            {"state": ProjectStateEnum.TERMINE},
+            {"state": ProjectStateEnum.ANNULE},
+        ],
+    )

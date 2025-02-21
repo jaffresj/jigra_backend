@@ -62,9 +62,6 @@ def test_create_project_success(client, db_session, project_data):
     :param project_data: Données du projet à créer.
     :type project_data: dict
     """
-    state = ProjectState(state="En cours")
-    db_session.add(state)
-    db_session.commit()
 
     response = client.post("/api/v1/projet/", json=project_data)
     assert response.status_code == 200
@@ -85,9 +82,6 @@ def test_create_project_invalid_state(client, db_session, project_data):
     :param project_data: Données du projet à créer.
     :type project_data: dict
     """
-    valid_state = ProjectState(state="En cours")
-    db_session.add(valid_state)
-    db_session.commit()
 
     project_data["state"] = "Invalide"
     response = client.post("/api/v1/projet/", json=project_data)
@@ -121,9 +115,6 @@ def test_create_project_duplicate_name(client, db_session, project_data):
     :param project_data: Données du projet à créer.
     :type project_data: dict
     """
-    state = ProjectState(state="En cours")
-    db_session.add(state)
-    db_session.commit()
 
     project_dict = project_data.copy()
     project_dict.pop("state", None)
