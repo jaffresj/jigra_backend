@@ -106,11 +106,11 @@ def current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(get_
     except jwt.PyJWTError:
         raise HTTPException(status_code=401, detail="Invalid token")
 
-    mail = payload.get("sub")
-    if not mail:
+    user_id = payload.get("sub")
+    if not user_id:
         raise HTTPException(status_code=401, detail="Invalid token")
 
-    user = db.query(User).filter(User.mail == mail).first()
+    user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
 
