@@ -33,6 +33,7 @@ class User(Base):
     __tablename__ = "user"
 
     id = Column(Integer, primary_key=True, index=True)
+
     nom = Column(String(255), nullable=True)
     prenom = Column(String(255), nullable=True)
     mail = Column(String(255), unique=True, nullable=False)
@@ -42,3 +43,7 @@ class User(Base):
     roles = relationship("Role", secondary="user_role", back_populates="users")
 
     project_admin_associations = relationship("ProjectAdmin", back_populates="user_ref")
+
+    notification_preferences = relationship(
+        "NotificationPreference", back_populates="user", cascade="all, delete"
+    )

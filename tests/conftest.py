@@ -17,7 +17,18 @@ from app.models import User
 from app.utils.security import current_user, hash_password
 
 # Définir la variable d'environnement APP_ENV à "test"
+TEST_DB_FILENAME = "test_db.sqlite"
+TEST_DB_PATH = os.path.join(os.getcwd(), TEST_DB_FILENAME)
+TEST_DATABASE_URL = f"sqlite:///{TEST_DB_PATH}"
+os.environ["TEST_DATABASE_URL"] = TEST_DATABASE_URL
 os.environ["APP_ENV"] = "test"
+
+
+@pytest.fixture(scope="session", autouse=True)
+def cleanup_test_db():
+    yield
+    if os.path.exists(TEST_DB_PATH):
+        os.remove(TEST_DB_PATH)
 
 
 @pytest.fixture(scope="function")

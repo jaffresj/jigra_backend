@@ -1,3 +1,32 @@
+# app/utils/email_service.py
+"""
+Module de gestion d'envoi d'emails.
+
+Ce module fournit des fonctions pour envoyer des emails génériques et des emails spécifiques,
+comme ceux pour la réinitialisation de mot de passe. Il utilise les paramètres de configuration
+SMTP pour se connecter au serveur de messagerie et envoyer les emails.
+
+Fonctions principales :
+- send_email: Envoie un email générique avec un sujet, un corps, un destinataire,
+ et éventuellement un expéditeur et un sous-type de contenu.
+- send_password_reset_email: Envoie un email de réinitialisation de mot de passe contenant un lien avec un token.
+
+Configuration requise :
+- SMTP_EMAIL: Adresse email de l'expéditeur.
+- SMTP_PASSWORD: Mot de passe de l'expéditeur.
+- SMTP_SERVER: Serveur SMTP à utiliser.
+- SMTP_PORT: Port du serveur SMTP.
+- HOST: URL de base pour les liens dans les emails.
+
+Exceptions :
+- ValueError: Levée si les paramètres SMTP_EMAIL ou SMTP_PASSWORD sont manquants dans la configuration.
+- Exception: Levée si l'envoi de l'email échoue pour une autre raison.
+
+Exemple d'utilisation :
+    send_email("Sujet de l'email", "Contenu de l'email", "destinataire@example.com")
+    send_password_reset_email("destinataire@example.com", "token123")
+"""
+
 import logging
 import smtplib
 from email.mime.text import MIMEText

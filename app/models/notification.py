@@ -24,8 +24,6 @@ class Notification(Base):
     :type user_fk: int
     :param project_fk: Référence au projet concerné par la notification.
     :type project_fk: int
-    :param ntf_state_fk: État de la notification (ex: "Non lue", "Lue").
-    :type ntf_state_fk: int
     """
 
     __tablename__ = "notification"
@@ -34,4 +32,3 @@ class Notification(Base):
     enabled = Column(Boolean, default=True, nullable=False)
     user_fk = Column(Integer, ForeignKey("user.id", ondelete="CASCADE"))
     project_fk = Column(Integer, ForeignKey("project.id", ondelete="CASCADE"))
-    ntf_state_fk = Column(Integer, ForeignKey("notification_state.type", ondelete="SET NULL"))
