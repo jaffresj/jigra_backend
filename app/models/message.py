@@ -6,9 +6,11 @@ Chaque message est envoyé par un utilisateur et appartient à un projet.
 
 import uuid
 
+from app.models.message_state import MessageStateEnum
 from sqlalchemy import Column, Text, Integer, ForeignKey
 from sqlalchemy.dialects.postgresql import UUID
 
+from sqlalchemy import Enum
 from app.database.config import Base
 
 
@@ -37,4 +39,9 @@ class Message(Base):
     content = Column(Text, nullable=False)
     project_fk = Column(Integer, ForeignKey("project.id", ondelete="CASCADE"))
     user_fk = Column(Integer, ForeignKey("user.id", ondelete="CASCADE"))
-    message_state_fk = Column(Integer, ForeignKey("message_state.nom", ondelete="SET NULL"))
+    message_state_fk = Column(
+        Enum(MessageStateEnum),
+        ForeignKey("message_state.state", ondelete="SET NULL"),
+        nullable=False,
+        default=MessageStateEnum.NON_LU
+    )
