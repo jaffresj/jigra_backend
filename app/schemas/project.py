@@ -77,7 +77,6 @@ class ProjectUpdate(BaseModel):
     debut: Optional[date] = None
     fin: Optional[date] = None
     archived: Optional[bool] = None
-    users: Optional[List[int]] = None
     state: Optional[str] = None
 
 
