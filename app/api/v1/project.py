@@ -165,7 +165,7 @@ def get_projects_for_a_user(db: Session = Depends(get_db), user: User = Depends(
     for project in user.projects:
         results.append(
             ProjectMembershipStatus(
-                project_name=project.nom, is_admin=(project.id in admin_project_ids)
+                project_name=project.nom, is_admin=(project.id in admin_project_ids), is_archived=project.archived, debut=project.debut, fin=project.fin
             )
         )
 
