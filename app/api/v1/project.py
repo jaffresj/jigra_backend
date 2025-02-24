@@ -141,6 +141,22 @@ def get_projects_for_a_user(db: Session = Depends(get_db), user: User = Depends(
     """
     Récupère tous les projets dans lesquels l'utilisateur connecté est membre,
     en retournant uniquement le nom du projet et s'il y est administrateur.
+
+    :param db: Session de base de données.
+    :type db: Session
+    :param user: Utilisateur actuel.
+    :type user: User
+    :return: Liste des projets et leur statut d'administration.
+    :rtype: List[ProjectMembershipStatus]
+    :raises HTTPException: Si l'utilisateur n'est pas trouvé.
+
+    :param db: Session de base de données.
+    :type db: Session
+    :param user: Utilisateur actuel.
+    :type user: User
+    :return: Liste des projets et leur statut d'administration.
+    :rtype: List[ProjectMembershipStatus]
+    :raises HTTPException: Si l'utilisateur n'est pas trouvé.
     """
     # Récupérer la liste des identifiants des projets pour lesquels l'utilisateur est admin
     admin_project_ids = {admin_assoc.project_fk for admin_assoc in user.project_admin_associations}
@@ -368,6 +384,19 @@ def get_project_by_name(nom: str, db: Session = Depends(get_db)):
 
 @project_routeur.put("/{nom}/", response_model=ProjectResponse)
 def update_project_by_name(nom: str, project_update: ProjectUpdate, db: Session = Depends(get_db)):
+    """
+    Met à jour un projet en se basant sur son nom.
+
+    :param nom: Nom du projet.
+    :type nom: str
+    :param project_update: Données du projet à mettre à jour.
+    :type project_update: ProjectUpdate
+    :param db: Session de base de données.
+    :type db: Session
+    :return: Dictionnaire contenant le projet mis à jour.
+    :rtype: ProjectResponse
+    :raises HTTPException: Si le projet n'existe pas.
+    """
     project = db.query(Project).filter(Project.nom == nom).first()
     if not project:
         raise HTTPException(status_code=400, detail="Can't find this project")
@@ -381,8 +410,7 @@ def update_project_by_name(nom: str, project_update: ProjectUpdate, db: Session 
     db.refresh(project)
     return project
 
-
-@project_routeur.put("/{nom}/archive")
+@project_routeur.put("/{nom}/archive", response_model=dict)
 def archive_project_by_name(nom: str, db: Session = Depends(get_db)):
     """
     Archive un projet en se basant sur son nom.
@@ -414,20 +442,45 @@ def add_project_step(nom: str, step_data: StepCreate, db: Session = Depends(get_
     :type step_data: StepCreate
     :param db: Session de base de données.
     :type db: Session
+    :return: Dictionnaire contenant l'étape nouvellement créée.
+    :rtype: StepResponse
+    :raises HTTPException: Si le projet ou le type d'étape n'existe pas.
+    """
+    """
+    Ajoute une étape au projet identifié par son nom.
+
+    :param nom: Nom du projet.
+    :type nom: str
+    :param step_data: Données de l'étape à ajouter.
+    :type step_data: StepCreate
+    :param db: Session de base de données.
+    :type db: Session
     :return: La nouvelle étape créée.
     :rtype: StepResponse
     :raises HTTPException: Si le projet ou le type d'élément de la timeline n'existe pas.
+    """
+    """
+    Ajoute une étape au projet identifié par son nom.
+
+    :param nom: Nom du projet.
+    :type nom: str
+    :param step_data: Données de l'étape à ajouter.
+    :type step_data: StepCreate
+    :param db: Session de base de données.
+    :type db: Session
+    :return: Dictionnaire contenant l'étape nouvellement créée.
+    :rtype: StepResponse
+    :raises HTTPException: Si le projet ou le type d'étape n'existe pas.
     """
     project = db.query(Project).filter(Project.nom == nom).first()
     if not project:
         raise HTTPException(status_code=400, detail="Can't find this project")
 
-    # Rechercher le type "Deadline" en se basant sur la colonne 'nom'
     timeline_item_type = db.query(TimelineItemType).filter(
-        TimelineItemType.nom == TimelineItemTypeEnum.DEADLINE
+        TimelineItemType.nom == step_data.type
     ).first()
     if not timeline_item_type:
-        raise HTTPException(status_code=400, detail="Timeline item type 'Deadline' not found")
+        raise HTTPException(status_code=400, detail="Timeline item type not found")
 
     # Récupérer les ID avec getattr
     project_id = getattr(project, "id")
@@ -467,6 +520,22 @@ def update_project_step(
     :raises HTTPException: Si le projet ou l'étape n'existe pas.
     """
     # Vérifier que le projet existe
+    """
+    Modifie une étape du projet identifié par son nom et l'ID de l'étape.
+    Permet également de modifier le type de l'étape via le champ 'type'.
+
+    :param nom: Nom du projet.
+    :type nom: str
+    :param step_id: ID de l'étape à modifier.
+    :type step_id: int
+    :param step_update: Données de l'étape à mettre à jour.
+    :type step_update: StepUpdate
+    :param db: Session de base de données.
+    :type db: Session
+    :return: Dictionnaire contenant l'étape mise à jour.
+    :rtype: StepResponse
+    :raises HTTPException: Si le projet ou l'étape n'existe pas, ou si le type de l'étape n'existe pas
+    """
     project = db.query(Project).filter(Project.nom == nom).first()
     if not project:
         raise HTTPException(status_code=400, detail="Can't find this project")
@@ -480,6 +549,30 @@ def update_project_step(
 
     # Appliquer les mises à jour partielles
     update_data = step_update.dict(exclude_unset=True)
+
+    # Si le champ 'type' est fourni, mettre à jour timeline_item_type_fk en conséquence
+    if "type" in update_data:
+        new_type_str = update_data.pop("type")
+        timeline_item_type = db.query(TimelineItemType).filter(
+            TimelineItemType.nom == new_type_str
+        ).first()
+        if not timeline_item_type:
+            raise HTTPException(status_code=400, detail="Timeline item type not found")
+        step.timeline_item_type_fk = timeline_item_type.id
+
+    # Mettre à jour les autres champs (nom, date, description)
+
+    # Si le champ 'type' est fourni, mettre à jour timeline_item_type_fk en conséquence
+    if "type" in update_data:
+        new_type_str = update_data.pop("type")
+        timeline_item_type = db.query(TimelineItemType).filter(
+            TimelineItemType.nom == new_type_str
+        ).first()
+        if not timeline_item_type:
+            raise HTTPException(status_code=400, detail="Timeline item type not found")
+        step.timeline_item_type_fk = timeline_item_type.id
+
+    # Mettre à jour les autres champs (nom, date, description)
     for key, value in update_data.items():
         setattr(step, key, value)
 
@@ -488,7 +581,7 @@ def update_project_step(
     return step
 
 
-@project_routeur.delete("/{nom}/timeline_item/steps/{step_id}")
+@project_routeur.delete("/{nom}/timeline_item/steps/{step_id}", response_model=dict)
 def delete_project_step(nom: str, step_id: int, db: Session = Depends(get_db)):
     """
     Supprime une étape du projet identifié par son nom et l'ID de l'étape.
@@ -504,6 +597,19 @@ def delete_project_step(nom: str, step_id: int, db: Session = Depends(get_db)):
     :raises HTTPException: Si le projet ou l'étape n'existe pas.
     """
     # Vérifier que le projet existe
+    """
+    Supprime une étape du projet identifié par son nom et l'ID de l'étape.
+
+    :param nom: Nom du projet.
+    :type nom: str
+    :param step_id: ID de l'étape à supprimer.
+    :type step_id: int
+    :param db: Session de base de données.
+    :type db: Session
+    :return: Dictionnaire contenant un message de confirmation.
+    :rtype: dict
+    :raises HTTPException: Si le projet ou l'étape n'existe
+    """
     project = db.query(Project).filter(Project.nom == nom).first()
     if not project:
         raise HTTPException(status_code=400, detail="Can't find this project")
