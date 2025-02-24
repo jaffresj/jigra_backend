@@ -346,28 +346,19 @@ def get_project_by_name(nom: str, db: Session = Depends(get_db)):
 
 @project_routeur.put("/{nom}/", response_model=ProjectResponse)
 def update_project_by_name(nom: str, project_update: ProjectUpdate, db: Session = Depends(get_db)):
-    """
-    Met à jour un projet en se basant sur son nom.
-
-    :param nom: Nom du projet.
-    :type nom: str
-    :param project_update: Données à mettre à jour.
-    :type project_update: ProjectUpdate
-    :param db: Session de base de données.
-    :type db: Session
-    :return: Le projet mis à jour.
-    :rtype: ProjectResponse
-    :raises HTTPException: Si le projet n'existe pas.
-    """
     project = db.query(Project).filter(Project.nom == nom).first()
     if not project:
         raise HTTPException(status_code=400, detail="Can't find this project")
+    
     update_data = project_update.model_dump(exclude_unset=True)
+    
     for key, value in update_data.items():
         setattr(project, key, value)
+        
     db.commit()
     db.refresh(project)
     return project
+
 
 
 @project_routeur.put("/{nom}/archive")
