@@ -1,77 +1,74 @@
-# tests/unit_tests/api/v1/project/test_get_project_by_name.py
-
 """
-Module de tests pour la récupération d'un projet par son nom.
+Module de tests pour la mise à jour d'un projet via PUT /api/v1/projet/{nom}/.
+Ce module contient des tests unitaires pour vérifier le comportement de l'endpoint update_project_by_name,
+notamment concernant la mise à jour de la propriété 'state' via le setter ajouté dans le modèle et la mise à jour du champ 'archived'.
 
-Ce module contient des tests unitaires pour l'endpoint `/api/v1/projet/{nom}/`,
-qui permet d'obtenir les informations complètes d'un projet en fonction de son nom.
-
-## Fonctionnalités testées :
-- ✅ Récupération réussie des informations d'un projet existant.
-- ✅ Vérification que l'endpoint renvoie une erreur si le projet n'existe pas.
-
-## Tests :
-- `test_get_project_by_name_success` : Vérifie que la récupération d'un projet existant renvoie les bonnes informations.
-- `test_get_project_by_name_not_found` : Vérifie qu'une erreur est renvoyée lorsqu'on recherche un projet inexistant.
+Fonctionnalités testées :
+- Mise à jour réussie d'un projet incluant la modification des champs 'state' et 'archived'.
+- Mise à jour réussie d'un projet sans modification du champ 'state'.
+- Vérification que les champs sont correctement traités dans la réponse.
 """
-from datetime import date, timedelta
 
 import pytest
-
+from datetime import date, timedelta
 from app.models.project import Project
-
+from app.models.project_state import ProjectStateEnum
 
 @pytest.fixture
-def project_for_get(db_session):
+def test_project(db_session):
     """
-    Crée un projet complet pour les tests de récupération par nom.
-
-    :param db_session: Session SQLAlchemy pour la base de données de test.
-    :type db_session: Session
-    :return: Le projet créé.
-    :rtype: Project
+    Crée un projet de test pour vérifier la mise à jour via l'endpoint update_project_by_name.
+    
+    :param db_session: Session SQLAlchemy de test.
+    :return: Instance du projet créé.
     """
     project = Project(
-        nom="ProjetGetTest",
-        description="Projet pour test de récupération",
+        nom="TestProject",
+        description="Description initiale",
         debut=date.today(),
         fin=date.today() + timedelta(days=30),
-        archived=False,
+        archived=False
     )
     db_session.add(project)
     db_session.commit()
+    db_session.refresh(project)
     return project
 
-
-def test_get_project_by_name_success(client, db_session, project_for_get):
+def test_update_project_by_name_with_state_success(client, db_session, test_project):
     """
-    Teste la récupération des informations complètes d'un projet existant par son nom.
-
-    :param client: Instance du client de test FastAPI.
-    :type client: TestClient
-    :param db_session: Session SQLAlchemy pour la base de données de test.
-    :type db_session: Session
-    :param project_for_get: Projet créé pour le test.
-    :type project_for_get: Project
+    Teste la mise à jour d'un projet incluant la modification de la propriété 'state'
+    et du champ 'archived'. Le payload envoie le champ 'state' avec la valeur "Terminé" et
+    'archived' à True. Le setter du modèle doit mettre à jour l'association correspondante et
+    l'endpoint doit renvoyer la nouvelle valeur de 'archived'.
     """
-    response = client.get(f"/api/v1/projet/{project_for_get.nom}/")
+    payload = {
+        "description": "Nouvelle description",
+        "debut": "2025-02-20",
+        "fin": "2025-03-20",
+        "archived": True,
+        "state": ProjectStateEnum.TERMINE.value  # Par exemple "Terminé"
+    }
+    response = client.put(f"/api/v1/projet/{test_project.nom}/", json=payload)
+    assert response.status_code == 200, f"Réponse: {response.text}"
+    data = response.json()
+    # Vérifier que les autres champs ont été mis à jour
+    assert data["description"] == "Nouvelle description"
+    assert data["archived"] is True
+    # Vérifier que le setter a bien mis à jour l'état du projet
+    assert data["state"] == ProjectStateEnum.TERMINE.value
+
+def test_update_project_by_name_without_state_success(client, db_session, test_project):
+    """
+    Teste la mise à jour d'un projet sans modification de la propriété 'state'.
+    Ici, le payload n'inclut pas le champ 'state'. Ainsi, l'état ne doit pas être modifié et reste None (ou inchangé).
+    """
+    payload = {
+        "description": "Autre description",
+        "archived": False,
+    }
+    response = client.put(f"/api/v1/projet/{test_project.nom}/", json=payload)
     assert response.status_code == 200
     data = response.json()
-    # Vérifier que les informations retournées correspondent au projet créé
-    assert data["nom"] == project_for_get.nom
-    assert data["description"] == project_for_get.description
-    assert data["archived"] == project_for_get.archived
-    # Selon votre implémentation, 'state' peut être None s'il n'existe pas d'association
-    assert "state" in data
-
-
-def test_get_project_by_name_not_found(client):
-    """
-    Teste la récupération des informations d'un projet inexistant.
-
-    :param client: Instance du client de test FastAPI.
-    :type client: TestClient
-    """
-    response = client.get("/api/v1/projet/ProjetInexistant/")
-    assert response.status_code == 400
-    assert response.json()["detail"] == "Can't find this project"
+    assert data["description"] == "Autre description"
+    # Si le champ 'state' n'est pas présent dans le payload, il reste None (ou sa valeur antérieure)
+    assert data.get("state") is None

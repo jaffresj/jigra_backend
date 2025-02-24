@@ -65,16 +65,18 @@ class ProjectUpdate(BaseModel):
     :type debut: Optional[date]
     :param fin: Date de fin prévue du projet, optionnelle lors de la mise à jour.
     :type fin: Optional[date]
+    :param archived: Indique si le projet est archivé, optionnel lors de la mise à jour.
+    :type archived: Optional[bool]
     :param users: Liste des identifiants des utilisateurs associés au projet, optionnelle lors de la mise à jour.
     :type users: Optional[List[int]]
     :param state: État du projet, optionnel lors de la mise à jour.
     :type state: Optional[str]
     """
-
     nom: Optional[str] = None
     description: Optional[str] = None
     debut: Optional[date] = None
     fin: Optional[date] = None
+    archived: Optional[bool] = None
     users: Optional[List[int]] = None
     state: Optional[str] = None
 

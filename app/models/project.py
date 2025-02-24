@@ -55,3 +55,17 @@ class Project(Base):
     @property
     def state(self):
         return self.state_association.state.state if self.state_association else None
+
+    @state.setter
+    def state(self, new_state_value):
+        """
+        Permet d'affecter une nouvelle valeur à la propriété 'state'.
+        new_state_value doit correspondre à une valeur valide (exemple : "En cours", "Terminé", "Annulé").
+        """
+        # Si l'association existe déjà, mettre à jour le champ state_fk
+        if self.state_association:
+            self.state_association.state_fk = new_state_value
+        else:
+            # Importer la classe ici pour éviter les problèmes d'import circulaire
+            from app.models.project_state_association import ProjectStateAssociation
+            self.state_association = ProjectStateAssociation(state_fk=new_state_value)
