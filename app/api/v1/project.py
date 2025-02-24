@@ -66,6 +66,7 @@ from app.schemas.project import (
     ProjectMembershipStatus,
 )
 from app.schemas.step import StepCreate, StepResponse, StepUpdate
+from app.utils.notification import notify_user
 from app.utils.security import current_user
 
 project_routeur = APIRouter(prefix="/projet", tags=["projet"])
@@ -133,7 +134,6 @@ def create_project(
     db.commit()
 
     return new_project
-
 
 
 @project_routeur.get("/get_projects_for_a_user", response_model=List[ProjectMembershipStatus])
@@ -349,16 +349,15 @@ def update_project_by_name(nom: str, project_update: ProjectUpdate, db: Session 
     project = db.query(Project).filter(Project.nom == nom).first()
     if not project:
         raise HTTPException(status_code=400, detail="Can't find this project")
-    
+
     update_data = project_update.model_dump(exclude_unset=True)
-    
+
     for key, value in update_data.items():
         setattr(project, key, value)
-        
+
     db.commit()
     db.refresh(project)
     return project
-
 
 
 @project_routeur.put("/{nom}/archive")
@@ -595,6 +594,19 @@ def delete_project_user(
     project.users.remove(member)
     db.commit()
 
+    member_id = getattr(member, "id")
+    member_mail = getattr(member, "mail")
+    project_id = getattr(project, "id")
+    project_nom = getattr(project, "nom")
+
+    notify_user(
+        db,
+        user_id=member_id,
+        project_id=project_id,
+        notif_type="notify_added",
+        context={"project_name": project_nom, "email": member_mail},
+    )
+
     return {"detail": "User removed"}
 
 
@@ -642,6 +654,19 @@ def add_project_user(
     # Ajouter l'utilisateur au projet
     project.users.append(new_member)
     db.commit()
+
+    new_member_id = getattr(new_member, "id")
+    new_member_mail = getattr(new_member, "mail")
+    project_id = getattr(project, "id")
+    project_nom = getattr(project, "nom")
+
+    notify_user(
+        db,
+        user_id=new_member_id,
+        project_id=project_id,
+        notif_type="notify_added",
+        context={"project_name": project_nom, "email": new_member_mail},
+    )
 
     return {"detail": "User added"}
 
@@ -698,5 +723,14 @@ def promote_user_to_admin(
     new_admin = ProjectAdmin(project_fk=project_id, user_fk=id)
     db.add(new_admin)
     db.commit()
+
+    project_id = getattr(project, "id")
+    notify_user(
+        db,
+        user_id=member.id,
+        project_id=project_id,
+        notif_type="notify_promoted",
+        context={"project_name": project.nom, "email": member.mail},
+    )
 
     return {"detail": "User promoted to admin"}

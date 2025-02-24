@@ -40,6 +40,7 @@ class Project(Base):
     description = Column(Text, nullable=True)
     debut = Column(Date, nullable=True)
     fin = Column(Date, nullable=True)
+
     archived = Column(Boolean, nullable=True, default=False)
 
     timeline_items = relationship("TimelineItem", back_populates="project")
@@ -52,12 +53,16 @@ class Project(Base):
         "ProjectStateAssociation", uselist=False, back_populates="project"
     )
 
+    notification_preferences = relationship(
+        "NotificationPreference", back_populates="project", cascade="all, delete"
+    )
+
     @property
     def state(self):
         return self.state_association.state.state if self.state_association else None
 
     @state.setter
-    def state(self, new_state_value):
+    def state(self, new_state_value):  # noqa: F811
         """
         Permet d'affecter une nouvelle valeur à la propriété 'state'.
         new_state_value doit correspondre à une valeur valide (exemple : "En cours", "Terminé", "Annulé").
@@ -68,4 +73,5 @@ class Project(Base):
         else:
             # Importer la classe ici pour éviter les problèmes d'import circulaire
             from app.models.project_state_association import ProjectStateAssociation
+
             self.state_association = ProjectStateAssociation(state_fk=new_state_value)
