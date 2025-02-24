@@ -71,9 +71,12 @@ class StepUpdate(BaseModel):
         :return: Objet date Python correspondant à la chaîne fournie.
         :rtype: Optional[date]
         """
-        if value is None:
-            return None
-        return date.fromisoformat(value)
+        if value is None or isinstance(value, date):
+            return value
+        try:
+            return date.fromisoformat(value)
+        except ValueError:
+            raise ValueError("Date format must be YYYY-MM-DD")
 
 
 class StepResponse(StepBase):

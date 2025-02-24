@@ -239,7 +239,6 @@ def update_project_state(nom: str, state_data: ProjectStateBase, db: Session = D
     db.refresh(project)
     return {"state": state_value}
 
-
 @project_routeur.get("/{nom}/etape")
 def get_project_steps(nom: str, db: Session = Depends(get_db)):
     """
@@ -446,32 +445,6 @@ def add_project_step(nom: str, step_data: StepCreate, db: Session = Depends(get_
     :rtype: StepResponse
     :raises HTTPException: Si le projet ou le type d'étape n'existe pas.
     """
-    """
-    Ajoute une étape au projet identifié par son nom.
-
-    :param nom: Nom du projet.
-    :type nom: str
-    :param step_data: Données de l'étape à ajouter.
-    :type step_data: StepCreate
-    :param db: Session de base de données.
-    :type db: Session
-    :return: La nouvelle étape créée.
-    :rtype: StepResponse
-    :raises HTTPException: Si le projet ou le type d'élément de la timeline n'existe pas.
-    """
-    """
-    Ajoute une étape au projet identifié par son nom.
-
-    :param nom: Nom du projet.
-    :type nom: str
-    :param step_data: Données de l'étape à ajouter.
-    :type step_data: StepCreate
-    :param db: Session de base de données.
-    :type db: Session
-    :return: Dictionnaire contenant l'étape nouvellement créée.
-    :rtype: StepResponse
-    :raises HTTPException: Si le projet ou le type d'étape n'existe pas.
-    """
     project = db.query(Project).filter(Project.nom == nom).first()
     if not project:
         raise HTTPException(status_code=400, detail="Can't find this project")
@@ -518,23 +491,6 @@ def update_project_step(
     :return: L'étape mise à jour.
     :rtype: StepResponse
     :raises HTTPException: Si le projet ou l'étape n'existe pas.
-    """
-    # Vérifier que le projet existe
-    """
-    Modifie une étape du projet identifié par son nom et l'ID de l'étape.
-    Permet également de modifier le type de l'étape via le champ 'type'.
-
-    :param nom: Nom du projet.
-    :type nom: str
-    :param step_id: ID de l'étape à modifier.
-    :type step_id: int
-    :param step_update: Données de l'étape à mettre à jour.
-    :type step_update: StepUpdate
-    :param db: Session de base de données.
-    :type db: Session
-    :return: Dictionnaire contenant l'étape mise à jour.
-    :rtype: StepResponse
-    :raises HTTPException: Si le projet ou l'étape n'existe pas, ou si le type de l'étape n'existe pas
     """
     project = db.query(Project).filter(Project.nom == nom).first()
     if not project:
