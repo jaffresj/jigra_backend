@@ -31,6 +31,7 @@ def mock_env(monkeypatch):
     monkeypatch.setenv("SMTP_PORT", "587")
     monkeypatch.setenv("SMTP_EMAIL", "user@example.com")
     monkeypatch.setenv("SMTP_PASSWORD", "password")
+    monkeypatch.setenv("UPLOAD_DIR", "uploads")
 
 
 def test_load_env(mock_env):
@@ -54,3 +55,4 @@ def test_load_env(mock_env):
     assert settings.SMTP_PORT == 587, "SMTP_PORT mal chargé"
     assert settings.SMTP_EMAIL == "user@example.com", "SMTP_EMAIL mal chargé"
     assert settings.SMTP_PASSWORD == "password", "SMTP_PASSWORD mal chargé"
+    assert settings.UPLOAD_DIR == "uploads", "UPLOAD_DIR mal chargé"
