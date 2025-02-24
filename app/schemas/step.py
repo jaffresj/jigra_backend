@@ -7,7 +7,7 @@ permettant de valider et de gérer les données des étapes dans le cadre d'un p
 
 from datetime import date
 from typing import Optional
-
+from app.models.timeline_item_type import TimelineItemTypeEnum
 from pydantic import BaseModel, field_validator
 
 
@@ -25,6 +25,7 @@ class StepBase(BaseModel):
     :type description: Optional[str]
     """
 
+    type: str = TimelineItemTypeEnum.REUNION
     nom: str
     date: date
     description: Optional[str] = None
@@ -53,7 +54,7 @@ class StepUpdate(BaseModel):
     :param description: Description de l'étape, optionnelle lors de la mise à jour.
     :type description: Optional[str]
     """
-
+    type: Optional[str] = TimelineItemTypeEnum.REUNION
     nom: Optional[str] = None
     date: Optional[date] = None
     description: Optional[str] = None
