@@ -72,6 +72,7 @@ class ProjectUpdate(BaseModel):
     :param state: État du projet, optionnel lors de la mise à jour.
     :type state: Optional[str]
     """
+
     nom: Optional[str] = None
     description: Optional[str] = None
     debut: Optional[date] = None

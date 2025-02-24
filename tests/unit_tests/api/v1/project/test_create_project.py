@@ -30,7 +30,7 @@ from datetime import date, timedelta
 import pytest
 
 from app.models.project import Project
-from app.models.project_state import ProjectState, ProjectStateEnum
+from app.models.project_state import ProjectStateEnum
 
 
 @pytest.fixture

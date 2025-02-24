@@ -18,12 +18,9 @@ websocket_router = APIRouter()
 # Stockage des connexions par projet
 connections: Dict[int, List[WebSocket]] = {}
 
+
 @websocket_router.websocket("/ws/{project_id}")
-async def websocket_endpoint(
-    websocket: WebSocket,
-    project_id: int,
-    db: Session = Depends(get_db)
-):
+async def websocket_endpoint(websocket: WebSocket, project_id: int, db: Session = Depends(get_db)):
     """
     WebSocket pour gérer les messages en temps réel pour un projet donné.
     Le token JWT doit être envoyé en paramètre de query : ?token=xxx
@@ -65,19 +62,21 @@ async def websocket_endpoint(
         db.query(Message)
         .filter(Message.project_fk == project_id)
         .order_by(Message.id.desc())  # On trie du plus récent au plus ancien
-        .limit(200)                  # On récupère un maximum de 200
+        .limit(200)  # On récupère un maximum de 200
         .all()
     )
     # On renvoie dans l'ordre chronologique (du plus ancien au plus récent)
     old_messages.reverse()
 
     for msg in old_messages:
-        await websocket.send_json({
-            "id": str(msg.id),
-            "content": msg.content,
-            "user_id": msg.user_fk,
-            "state": msg.message_state_fk.value
-        })
+        await websocket.send_json(
+            {
+                "id": str(msg.id),
+                "content": msg.content,
+                "user_id": msg.user_fk,
+                "state": msg.message_state_fk.value,
+            }
+        )
 
     # 6) Boucle de réception des nouveaux messages
     try:
@@ -100,7 +99,7 @@ async def websocket_endpoint(
                 content=data,
                 project_fk=project_id,
                 user_fk=user_id,
-                message_state_fk=MessageStateEnum.NON_LU  # État par défaut
+                message_state_fk=MessageStateEnum.NON_LU,  # État par défaut
             )
             db.add(new_message)
             db.commit()

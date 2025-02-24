@@ -4,10 +4,11 @@ Modèle Message_State - Définition des états possibles d’un message.
 Un message peut être "non lu", "lu", "supprimé", etc.
 """
 
-from sqlalchemy import Column, String, Enum, event
+from sqlalchemy import Column, Enum, event
 
 import enum
 from app.database.config import Base
+
 
 class MessageStateEnum(str, enum.Enum):
     """
@@ -27,6 +28,7 @@ class MessageStateEnum(str, enum.Enum):
     LU = "Lu"
     SUPPRIME = "Supprimé"
 
+
 class MessageState(Base):
     """
     Modèle SQLAlchemy pour définir les différents états d'un message.
@@ -40,6 +42,7 @@ class MessageState(Base):
     __tablename__ = "message_state"
 
     state = Column(Enum(MessageStateEnum), primary_key=True)
+
 
 @event.listens_for(MessageState.__table__, "after_create")
 def insert_default_message_states(target, connection, **kw):

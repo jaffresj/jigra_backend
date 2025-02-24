@@ -25,7 +25,7 @@ permettant de modifier l'état d'un projet en fonction de son nom.
 import pytest
 
 from app.models.project import Project
-from app.models.project_state import ProjectState, ProjectStateEnum
+from app.models.project_state import ProjectStateEnum
 from app.models.project_state_association import ProjectStateAssociation
 
 

@@ -5,6 +5,7 @@ from app.main import app
 
 client = TestClient(app)
 
+
 def test_get_all_users(db_session: Session, fake_user):
     """
     Teste la récupération de tous les utilisateurs.

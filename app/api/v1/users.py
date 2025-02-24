@@ -87,6 +87,7 @@ def change_password(
     db.commit()
     return {"message": "Password successfully changed"}
 
+
 @users_router.get("/", response_model=dict)
 def get_all_users(db: Session = Depends(get_db), user: User = Depends(current_user)):
     """

@@ -3,6 +3,7 @@ import shutil
 from fastapi.testclient import TestClient
 from app.models.project import Project
 
+
 def setup_module(module):
     """
     Crée le dossier 'uploads' avant les tests du module,
@@ -11,6 +12,7 @@ def setup_module(module):
     uploads_dir = "uploads"
     if not os.path.exists(uploads_dir):
         os.makedirs(uploads_dir)
+
 
 def teardown_module(module):
     """

@@ -1,7 +1,8 @@
 """
 Module de tests pour la mise à jour d'un projet via PUT /api/v1/projet/{nom}/.
 Ce module contient des tests unitaires pour vérifier le comportement de l'endpoint update_project_by_name,
-notamment concernant la mise à jour de la propriété 'state' via le setter ajouté dans le modèle et la mise à jour du champ 'archived'.
+notamment concernant la mise à jour de la propriété 'state' via le setter ajouté dans le modèle et la mise à jour du
+ champ 'archived'.
 
 Fonctionnalités testées :
 - Mise à jour réussie d'un projet incluant la modification des champs 'state' et 'archived'.
@@ -14,11 +15,12 @@ from datetime import date, timedelta
 from app.models.project import Project
 from app.models.project_state import ProjectStateEnum
 
+
 @pytest.fixture
 def test_project(db_session):
     """
     Crée un projet de test pour vérifier la mise à jour via l'endpoint update_project_by_name.
-    
+
     :param db_session: Session SQLAlchemy de test.
     :return: Instance du projet créé.
     """
@@ -27,12 +29,13 @@ def test_project(db_session):
         description="Description initiale",
         debut=date.today(),
         fin=date.today() + timedelta(days=30),
-        archived=False
+        archived=False,
     )
     db_session.add(project)
     db_session.commit()
     db_session.refresh(project)
     return project
+
 
 def test_update_project_by_name_with_state_success(client, db_session, test_project):
     """
@@ -46,7 +49,7 @@ def test_update_project_by_name_with_state_success(client, db_session, test_proj
         "debut": "2025-02-20",
         "fin": "2025-03-20",
         "archived": True,
-        "state": ProjectStateEnum.TERMINE.value  # Par exemple "Terminé"
+        "state": ProjectStateEnum.TERMINE.value,  # Par exemple "Terminé"
     }
     response = client.put(f"/api/v1/projet/{test_project.nom}/", json=payload)
     assert response.status_code == 200, f"Réponse: {response.text}"
@@ -56,6 +59,7 @@ def test_update_project_by_name_with_state_success(client, db_session, test_proj
     assert data["archived"] is True
     # Vérifier que le setter a bien mis à jour l'état du projet
     assert data["state"] == ProjectStateEnum.TERMINE.value
+
 
 def test_update_project_by_name_without_state_success(client, db_session, test_project):
     """

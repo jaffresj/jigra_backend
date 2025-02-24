@@ -43,5 +43,5 @@ class Message(Base):
         Enum(MessageStateEnum),
         ForeignKey("message_state.state", ondelete="SET NULL"),
         nullable=False,
-        default=MessageStateEnum.NON_LU
+        default=MessageStateEnum.NON_LU,
     )
