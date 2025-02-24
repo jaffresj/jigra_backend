@@ -1,5 +1,4 @@
 import os
-import glob
 from app.models.user import User
 from app.utils.security import current_user
 from fastapi import APIRouter, Depends, UploadFile, File, HTTPException
@@ -15,8 +14,11 @@ files_router = APIRouter(prefix="/projet/{project_id}/files", tags=["files"])
 # Récupération du chemin d’upload depuis la config
 UPLOAD_DIR = settings.UPLOAD_DIR
 
+
 @files_router.get("/", response_model=dict)
-async def list_project_files(project_id: int, db: Session = Depends(get_db), user: User = Depends(current_user)):
+async def list_project_files(
+    project_id: int, db: Session = Depends(get_db), user: User = Depends(current_user)
+):
     """
     Lister les fichiers d'un projet.
 
@@ -49,10 +51,7 @@ async def list_project_files(project_id: int, db: Session = Depends(get_db), use
             rel_path = os.path.relpath(os.path.join(root, f), project_dir)
             fichiers.append(rel_path)
 
-    return {
-        "project_id": project_id,
-        "fichiers": fichiers
-    }
+    return {"project_id": project_id, "fichiers": fichiers}
 
 
 @files_router.post("/{auteur}/{nom_etape}/{nom}/", response_model=dict)
@@ -62,8 +61,9 @@ async def upload_file_projet(
     nom_etape: str,
     nom: str,
     file: UploadFile = File(...),
-    db: Session = Depends(get_db), 
-    user: User = Depends(current_user)):
+    db: Session = Depends(get_db),
+    user: User = Depends(current_user),
+):
     """
     Déposer un fichier dans un projet, pour un auteur et une étape donnés.
 
@@ -106,7 +106,7 @@ async def upload_file_projet(
         "auteur": auteur,
         "nom_etape": nom_etape,
         "nom_fichier": nom,
-        "path": file_path
+        "path": file_path,
     }
 
 
@@ -116,8 +116,8 @@ async def delete_file_projet(
     auteur: str,
     nom_etape: str,
     nom: str,
-    db: Session = Depends(get_db), 
-    user: User = Depends(current_user)
+    db: Session = Depends(get_db),
+    user: User = Depends(current_user),
 ):
     """
     Supprimer un fichier d'un projet, pour un auteur et une étape donnés.
@@ -154,5 +154,5 @@ async def delete_file_projet(
         "project_id": project_id,
         "auteur": auteur,
         "nom_etape": nom_etape,
-        "nom_fichier": nom
+        "nom_fichier": nom,
     }

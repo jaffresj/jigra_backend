@@ -55,7 +55,7 @@ from app.models.project_state import ProjectState
 from app.models.project_state_association import ProjectStateAssociation
 from app.models.role import RoleEnum
 from app.models.timeline_item import TimelineItem
-from app.models.timeline_item_type import TimelineItemType, TimelineItemTypeEnum, TimelineItemTypeEnum
+from app.models.timeline_item_type import TimelineItemType, TimelineItemTypeEnum
 from app.models.user import User
 from app.schemas.project import (
     ProjectCreate,
@@ -135,6 +135,7 @@ def create_project(
 
     return new_project
 
+
 @project_routeur.get("/get_projects_for_a_user", response_model=List[ProjectMembershipStatus])
 def get_projects_for_a_user(db: Session = Depends(get_db), user: User = Depends(current_user)):
     """
@@ -154,6 +155,7 @@ def get_projects_for_a_user(db: Session = Depends(get_db), user: User = Depends(
 
     return results
 
+
 @project_routeur.get("/{nom}/state", response_model=ProjectStateResponse)
 def get_project_state(nom: str, db: Session = Depends(get_db)):
     """
@@ -171,6 +173,7 @@ def get_project_state(nom: str, db: Session = Depends(get_db)):
     if not project:
         raise HTTPException(status_code=400, detail="Can't find this project")
     return {"state": project.state or None}
+
 
 @project_routeur.put("/{nom}/state", response_model=ProjectStateResponse)
 def update_project_state(nom: str, state_data: ProjectStateBase, db: Session = Depends(get_db)):
@@ -220,6 +223,7 @@ def update_project_state(nom: str, state_data: ProjectStateBase, db: Session = D
     db.refresh(project)
     return {"state": state_value}
 
+
 @project_routeur.get("/{nom}/etape")
 def get_project_steps(nom: str, db: Session = Depends(get_db)):
     """
@@ -233,7 +237,7 @@ def get_project_steps(nom: str, db: Session = Depends(get_db)):
     project = db.query(Project).filter(Project.nom == nom).first()
     if not project:
         raise HTTPException(status_code=400, detail="Can't find this project")
-    
+
     # Si l'attribut 'steps' est défini (via les fixtures de test), le renvoyer,
     # sinon, utiliser la relation 'timeline_items'
     steps = getattr(project, "steps", None)
@@ -280,6 +284,7 @@ def get_project_name(nom: str, db: Session = Depends(get_db)):
         raise HTTPException(status_code=400, detail="Can't find this project")
     return {"nom": project.nom}
 
+
 @project_routeur.get("/{nom}/users")
 def get_project_users(nom: str, db: Session = Depends(get_db)):
     """
@@ -302,6 +307,7 @@ def get_project_users(nom: str, db: Session = Depends(get_db)):
         user.password = None
 
     return {"users": users}
+
 
 @project_routeur.put("/{nom}/users/{id}/role")
 def update_project_user_role(nom: str, id: int, role: str, db: Session = Depends(get_db)):
@@ -340,6 +346,7 @@ def update_project_user_role(nom: str, id: int, role: str, db: Session = Depends
     db.commit()
     return {"detail": "User role updated"}
 
+
 @project_routeur.get("/{nom}/", response_model=ProjectResponse)
 def get_project_by_name(nom: str, db: Session = Depends(get_db)):
     """
@@ -358,6 +365,7 @@ def get_project_by_name(nom: str, db: Session = Depends(get_db)):
         raise HTTPException(status_code=400, detail="Can't find this project")
     return project
 
+
 @project_routeur.put("/{nom}/", response_model=ProjectResponse)
 def update_project_by_name(nom: str, project_update: ProjectUpdate, db: Session = Depends(get_db)):
     project = db.query(Project).filter(Project.nom == nom).first()
@@ -372,6 +380,7 @@ def update_project_by_name(nom: str, project_update: ProjectUpdate, db: Session 
     db.commit()
     db.refresh(project)
     return project
+
 
 @project_routeur.put("/{nom}/archive")
 def archive_project_by_name(nom: str, db: Session = Depends(get_db)):
@@ -393,8 +402,22 @@ def archive_project_by_name(nom: str, db: Session = Depends(get_db)):
     db.commit()
     return {"detail": "Project archived"}
 
+
 @project_routeur.post("/{nom}/timeline_item/steps", response_model=StepResponse)
 def add_project_step(nom: str, step_data: StepCreate, db: Session = Depends(get_db)):
+    """
+    Ajoute une étape au projet identifié par son nom.
+
+    :param nom: Nom du projet.
+    :type nom: str
+    :param step_data: Données de l'étape à ajouter.
+    :type step_data: StepCreate
+    :param db: Session de base de données.
+    :type db: Session
+    :return: La nouvelle étape créée.
+    :rtype: StepResponse
+    :raises HTTPException: Si le projet ou le type d'élément de la timeline n'existe pas.
+    """
     project = db.query(Project).filter(Project.nom == nom).first()
     if not project:
         raise HTTPException(status_code=400, detail="Can't find this project")
@@ -406,20 +429,44 @@ def add_project_step(nom: str, step_data: StepCreate, db: Session = Depends(get_
     if not timeline_item_type:
         raise HTTPException(status_code=400, detail="Timeline item type 'Deadline' not found")
 
+    # Récupérer les ID avec getattr
+    project_id = getattr(project, "id")
+    timeline_item_type_id = getattr(timeline_item_type, "id")
+
+    # Créer une nouvelle étape
     new_step = TimelineItem(
         nom=step_data.nom,
         date=step_data.date,
         description=step_data.description,
-        project_fk=project.id,
-        timeline_item_type_fk=timeline_item_type.id,
+        project_fk=project_id,
+        timeline_item_type_fk=timeline_item_type_id,
     )
     db.add(new_step)
     db.commit()
     db.refresh(new_step)
     return new_step
 
+
 @project_routeur.put("/{nom}/timeline_item/steps/{step_id}", response_model=StepResponse)
-def update_project_step(nom: str, step_id: int, step_update: StepUpdate, db: Session = Depends(get_db)):
+def update_project_step(
+    nom: str, step_id: int, step_update: StepUpdate, db: Session = Depends(get_db)
+):
+    """
+    Modifie une étape du projet identifié par son nom et l'ID de l'étape.
+
+    :param nom: Nom du projet.
+    :type nom: str
+    :param step_id: ID de l'étape à mettre à jour.
+    :type step_id: int
+    :param step_update: Données à mettre à jour.
+    :type step_update: StepUpdate
+    :param db: Session de base de données.
+    :type db: Session
+    :return: L'étape mise à jour.
+    :rtype: StepResponse
+    :raises HTTPException: Si le projet ou l'étape n'existe pas.
+    """
+    # Vérifier que le projet existe
     project = db.query(Project).filter(Project.nom == nom).first()
     if not project:
         raise HTTPException(status_code=400, detail="Can't find this project")
@@ -431,6 +478,7 @@ def update_project_step(nom: str, step_id: int, step_update: StepUpdate, db: Ses
     if not step:
         raise HTTPException(status_code=400, detail="Step not found in this project")
 
+    # Appliquer les mises à jour partielles
     update_data = step_update.dict(exclude_unset=True)
     for key, value in update_data.items():
         setattr(step, key, value)
@@ -439,8 +487,23 @@ def update_project_step(nom: str, step_id: int, step_update: StepUpdate, db: Ses
     db.refresh(step)
     return step
 
+
 @project_routeur.delete("/{nom}/timeline_item/steps/{step_id}")
 def delete_project_step(nom: str, step_id: int, db: Session = Depends(get_db)):
+    """
+    Supprime une étape du projet identifié par son nom et l'ID de l'étape.
+
+    :param nom: Nom du projet.
+    :type nom: str
+    :param step_id: ID de l'étape à supprimer.
+    :type step_id: int
+    :param db: Session de base de données.
+    :type db: Session
+    :return: Dictionnaire contenant un message de confirmation.
+    :rtype: dict
+    :raises HTTPException: Si le projet ou l'étape n'existe pas.
+    """
+    # Vérifier que le projet existe
     project = db.query(Project).filter(Project.nom == nom).first()
     if not project:
         raise HTTPException(status_code=400, detail="Can't find this project")
@@ -456,6 +519,7 @@ def delete_project_step(nom: str, step_id: int, db: Session = Depends(get_db)):
     db.commit()
     return {"detail": "Step deleted"}
 
+
 @project_routeur.get("/active")
 def get_active_projects(db: Session = Depends(get_db)):
     """
@@ -469,6 +533,7 @@ def get_active_projects(db: Session = Depends(get_db)):
     projects = db.query(Project).filter(Project.archived == False).all()  # noqa: E712
     return {"active_projects": projects}
 
+
 @project_routeur.get("/archived")
 def get_archived_projects(db: Session = Depends(get_db)):
     """
@@ -481,6 +546,7 @@ def get_archived_projects(db: Session = Depends(get_db)):
     """
     projects = db.query(Project).filter(Project.archived == True).all()  # noqa: E712
     return {"archived_projects": projects}
+
 
 @project_routeur.delete("/{nom}/users/{id}")
 def delete_project_user(
@@ -564,6 +630,7 @@ def delete_project_user(
 
     return {"detail": "User removed"}
 
+
 @project_routeur.post("/{nom}/users/{id}")
 def add_project_user(
     nom: str, id: int, db: Session = Depends(get_db), user: User = Depends(current_user)
@@ -623,6 +690,7 @@ def add_project_user(
     )
 
     return {"detail": "User added"}
+
 
 @project_routeur.put("/{nom}/users/{id}/make_admin")
 def promote_user_to_admin(
@@ -687,3 +755,70 @@ def promote_user_to_admin(
     )
 
     return {"detail": "User promoted to admin"}
+
+
+@project_routeur.put("/{nom}/users/me/remove_admin")
+def remove_self_as_admin(
+    nom: str, db: Session = Depends(get_db), user: User = Depends(current_user)
+):
+    """
+    Permet à un administrateur du projet de se retirer de son rôle d'administrateur.
+
+    ⚠️ **Restrictions :**
+    - **Un administrateur ne peut se retirer que lui-même** (un autre administrateur ne peut pas le faire à sa place).
+    - **Un administrateur ne peut pas se retirer s'il est le dernier administrateur du projet**.
+
+    🚀 **Fonctionnement :**
+    - Vérifie que le projet existe.
+    - Vérifie que l'utilisateur est administrateur du projet.
+    - Vérifie qu'il reste au moins un autre administrateur avant de permettre la suppression.
+    - Supprime l'utilisateur du rôle d'administrateur et le maintient en tant que simple membre.
+
+    🛑 **Erreurs possibles :**
+    - `404 Not Found` → Le projet n'existe pas.
+    - `403 Forbidden` → L'utilisateur n'est pas administrateur du projet.
+    - `400 Bad Request` → L'utilisateur est le dernier administrateur du projet et ne peut pas se retirer.
+
+    :param nom: Nom du projet dans lequel l'utilisateur souhaite retirer son rôle d'administrateur.
+    :type nom: str
+    :param db: Session SQLAlchemy pour interagir avec la base de données.
+    :type db: Session
+    :param user: Utilisateur actuellement connecté (extrait du token d'authentification).
+    :type user: User
+    :return: Un message confirmant que l'utilisateur a été retiré du rôle d'administrateur.
+    :rtype: dict
+    :raises HTTPException:
+        - **404** : Si le projet avec le nom donné n'existe pas.
+        - **403** : Si l'utilisateur n'est pas administrateur du projet.
+        - **400** : Si l'utilisateur est le dernier administrateur et qu'il ne peut pas se retirer.
+    """
+    # Vérifier que le projet existe
+    project = db.query(Project).filter(Project.nom == nom).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="Le projet spécifié est introuvable.")
+
+    # Vérifier si l'utilisateur est bien administrateur du projet
+    admin_entry = (
+        db.query(ProjectAdmin)
+        .filter(ProjectAdmin.project_fk == project.id, ProjectAdmin.user_fk == user.id)
+        .first()
+    )
+    if not admin_entry:
+        raise HTTPException(
+            status_code=403, detail="Vous devez être administrateur pour effectuer cette action."
+        )
+
+    # Vérifier s'il reste d'autres administrateurs
+    admin_count = db.query(ProjectAdmin).filter(ProjectAdmin.project_fk == project.id).count()
+    if admin_count == 1:
+        raise HTTPException(
+            status_code=400,
+            detail="Impossible de vous retirer en tant qu'administrateur, "
+            "car vous êtes le dernier administrateur du projet.",
+        )
+
+    # Supprimer l'utilisateur des administrateurs du projet
+    db.delete(admin_entry)
+    db.commit()
+
+    return {"detail": "Vous n'êtes plus administrateur de ce projet."}

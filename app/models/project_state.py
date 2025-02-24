@@ -46,6 +46,7 @@ class ProjectState(Base):
 
     state = Column(Enum(ProjectStateEnum), primary_key=True)
 
+
 @event.listens_for(ProjectState.__table__, "after_create")
 def insert_default_project_states(target, connection, **kw):
     # La table ProjectState vient juste d'être créée

@@ -3,6 +3,7 @@ import shutil
 from fastapi.testclient import TestClient
 from app.models.project import Project
 
+
 def setup_module(module):
     """
     Crée le dossier 'uploads' avant les tests du module,
@@ -12,6 +13,7 @@ def setup_module(module):
     if not os.path.exists(uploads_dir):
         os.makedirs(uploads_dir)
 
+
 def teardown_module(module):
     """
     Supprime le dossier 'uploads' après les tests du module.
@@ -19,6 +21,7 @@ def teardown_module(module):
     uploads_dir = "uploads"
     if os.path.exists(uploads_dir):
         shutil.rmtree(uploads_dir)
+
 
 def test_delete_file_success(client: TestClient, db_session):
     """
@@ -50,6 +53,7 @@ def test_delete_file_success(client: TestClient, db_session):
     # 4) Vérifie que le fichier n'existe plus
     assert not os.path.isfile(file_path), "Le fichier doit avoir été supprimé"
 
+
 def test_delete_file_no_project(client: TestClient, db_session):
     """
     Teste la suppression dans un projet qui n'existe pas.
@@ -58,6 +62,7 @@ def test_delete_file_no_project(client: TestClient, db_session):
     response = client.delete(url)
     assert response.status_code == 404
     assert response.json()["detail"] == "Projet inexistant"
+
 
 def test_delete_file_not_found(client: TestClient, db_session):
     """

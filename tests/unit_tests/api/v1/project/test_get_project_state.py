@@ -20,7 +20,7 @@ de l'endpoint `/api/v1/projet/{nom}/state`, qui permet d'obtenir l'état actuel 
 import pytest
 
 from app.models.project import Project
-from app.models.project_state import ProjectState, ProjectStateEnum
+from app.models.project_state import ProjectStateEnum
 from app.models.project_state_association import ProjectStateAssociation
 
 
@@ -41,9 +41,7 @@ def project_with_state(db_session):
     db_session.commit()
 
     # Associer le projet à l'état
-    association = ProjectStateAssociation(
-        project_fk=project.id, state_fk=ProjectStateEnum.EN_COURS
-    )
+    association = ProjectStateAssociation(project_fk=project.id, state_fk=ProjectStateEnum.EN_COURS)
     db_session.add(association)
     db_session.commit()
 

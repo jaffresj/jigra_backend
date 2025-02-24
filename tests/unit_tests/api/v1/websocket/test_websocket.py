@@ -41,7 +41,7 @@ def user_in_db(db_session):
         nom="UserWS",
         prenom="Tester",
         mail="user_ws@example.com",
-        mot_de_passe=hash_password("password")
+        mot_de_passe=hash_password("password"),
     )
     db_session.add(user)
     db_session.commit()

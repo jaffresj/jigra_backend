@@ -16,6 +16,7 @@ class MessageStateEnum(str, enum.Enum):
     :param LU: État indiquant que le message a été lu.
     :param SUPPRIME: État indiquant que le message a été supprimé.
     """
+
     NON_LU = "Non lu"
     LU = "Lu"
     SUPPRIME = "Supprimé"

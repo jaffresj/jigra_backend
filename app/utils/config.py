@@ -46,5 +46,6 @@ class Settings(BaseSettings):
     SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", None)
     UPLOAD_DIR: str = os.getenv("UPLOAD_DIR", "uploads")
 
+
 # Instance globale des paramètres
 settings = Settings()
