@@ -55,7 +55,7 @@ from app.models.project_state import ProjectState
 from app.models.project_state_association import ProjectStateAssociation
 from app.models.role import RoleEnum
 from app.models.timeline_item import TimelineItem
-from app.models.timeline_item_type import TimelineItemType, TimelineItemTypeEnum
+from app.models.timeline_item_type import TimelineItemType
 from app.models.user import User
 from app.schemas.project import (
     ProjectCreate,
@@ -69,7 +69,7 @@ from app.schemas.step import StepCreate, StepResponse, StepUpdate
 from app.utils.notification import notify_user
 from app.utils.security import current_user
 
-project_routeur = APIRouter(prefix="/projet", tags=["projet"])
+project_routeur = APIRouter(prefix="/projet", tags=["project"])
 
 
 @project_routeur.post("/", response_model=ProjectResponse)
@@ -165,7 +165,11 @@ def get_projects_for_a_user(db: Session = Depends(get_db), user: User = Depends(
     for project in user.projects:
         results.append(
             ProjectMembershipStatus(
-                project_name=project.nom, is_admin=(project.id in admin_project_ids), is_archived=project.archived, debut=project.debut, fin=project.fin
+                project_name=project.nom,
+                is_admin=(project.id in admin_project_ids),
+                is_archived=project.archived,
+                debut=project.debut,
+                fin=project.fin,
             )
         )
 
@@ -239,6 +243,7 @@ def update_project_state(nom: str, state_data: ProjectStateBase, db: Session = D
     db.refresh(project)
     return {"state": state_value}
 
+
 @project_routeur.get("/{nom}/etape")
 def get_project_steps(nom: str, db: Session = Depends(get_db)):
     """
@@ -270,16 +275,19 @@ def get_project_steps(nom: str, db: Session = Depends(get_db)):
             timeline_item_type_nom = (
                 step.timeline_item_type.nom if step.timeline_item_type else None
             )
-            transformed_steps.append({
-                "id": step.id,
-                "nom": step.nom,
-                "date": step.date.isoformat() if step.date else None,
-                "project_fk": step.project_fk,
-                "description": step.description,
-                "timeline_item_type": timeline_item_type_nom,
-            })
+            transformed_steps.append(
+                {
+                    "id": step.id,
+                    "nom": step.nom,
+                    "date": step.date.isoformat() if step.date else None,
+                    "project_fk": step.project_fk,
+                    "description": step.description,
+                    "timeline_item_type": timeline_item_type_nom,
+                }
+            )
 
     return {"etapes": transformed_steps}
+
 
 @project_routeur.get("/{nom}/nom")
 def get_project_name(nom: str, db: Session = Depends(get_db)):
@@ -409,6 +417,7 @@ def update_project_by_name(nom: str, project_update: ProjectUpdate, db: Session 
     db.refresh(project)
     return project
 
+
 @project_routeur.put("/{nom}/archive", response_model=dict)
 def archive_project_by_name(nom: str, db: Session = Depends(get_db)):
     """
@@ -449,9 +458,9 @@ def add_project_step(nom: str, step_data: StepCreate, db: Session = Depends(get_
     if not project:
         raise HTTPException(status_code=400, detail="Can't find this project")
 
-    timeline_item_type = db.query(TimelineItemType).filter(
-        TimelineItemType.nom == step_data.type
-    ).first()
+    timeline_item_type = (
+        db.query(TimelineItemType).filter(TimelineItemType.nom == step_data.type).first()
+    )
     if not timeline_item_type:
         raise HTTPException(status_code=400, detail="Timeline item type not found")
 
@@ -496,10 +505,11 @@ def update_project_step(
     if not project:
         raise HTTPException(status_code=400, detail="Can't find this project")
 
-    step = db.query(TimelineItem).filter(
-        TimelineItem.id == step_id,
-        TimelineItem.project_fk == project.id
-    ).first()
+    step = (
+        db.query(TimelineItem)
+        .filter(TimelineItem.id == step_id, TimelineItem.project_fk == project.id)
+        .first()
+    )
     if not step:
         raise HTTPException(status_code=400, detail="Step not found in this project")
 
@@ -509,21 +519,9 @@ def update_project_step(
     # Si le champ 'type' est fourni, mettre à jour timeline_item_type_fk en conséquence
     if "type" in update_data:
         new_type_str = update_data.pop("type")
-        timeline_item_type = db.query(TimelineItemType).filter(
-            TimelineItemType.nom == new_type_str
-        ).first()
-        if not timeline_item_type:
-            raise HTTPException(status_code=400, detail="Timeline item type not found")
-        step.timeline_item_type_fk = timeline_item_type.id
-
-    # Mettre à jour les autres champs (nom, date, description)
-
-    # Si le champ 'type' est fourni, mettre à jour timeline_item_type_fk en conséquence
-    if "type" in update_data:
-        new_type_str = update_data.pop("type")
-        timeline_item_type = db.query(TimelineItemType).filter(
-            TimelineItemType.nom == new_type_str
-        ).first()
+        timeline_item_type = (
+            db.query(TimelineItemType).filter(TimelineItemType.nom == new_type_str).first()
+        )
         if not timeline_item_type:
             raise HTTPException(status_code=400, detail="Timeline item type not found")
         step.timeline_item_type_fk = timeline_item_type.id
@@ -570,10 +568,11 @@ def delete_project_step(nom: str, step_id: int, db: Session = Depends(get_db)):
     if not project:
         raise HTTPException(status_code=400, detail="Can't find this project")
 
-    step = db.query(TimelineItem).filter(
-        TimelineItem.id == step_id,
-        TimelineItem.project_fk == project.id
-    ).first()
+    step = (
+        db.query(TimelineItem)
+        .filter(TimelineItem.id == step_id, TimelineItem.project_fk == project.id)
+        .first()
+    )
     if not step:
         raise HTTPException(status_code=400, detail="Step not found in this project")
 
