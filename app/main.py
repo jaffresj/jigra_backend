@@ -40,7 +40,7 @@ app.add_middleware(
 )
 
 # Inclusion des routes de l'API
-app.include_router(api_router, tags=["api"])
+app.include_router(api_router)
 
 
 @app.get("/")
