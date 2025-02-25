@@ -69,7 +69,7 @@ from app.schemas.step import StepCreate, StepResponse, StepUpdate
 from app.utils.notification import notify_user
 from app.utils.security import current_user
 
-project_routeur = APIRouter(prefix="/projet", tags=["projet"])
+project_routeur = APIRouter(prefix="/projet", tags=["project"])
 
 
 @project_routeur.post("/", response_model=ProjectResponse)
