@@ -177,7 +177,7 @@ def get_projects_for_a_user(db: Session = Depends(get_db), user: User = Depends(
 
 
 @project_routeur.get("/{nom}/state", response_model=ProjectStateResponse)
-def get_project_state(nom: str, db: Session = Depends(get_db)):
+def get_project_state(nom: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
     """
     Récupère l'état du projet identifié par son nom.
 
@@ -185,6 +185,8 @@ def get_project_state(nom: str, db: Session = Depends(get_db)):
     :type nom: str
     :param db: Session de base de données.
     :type db: Session
+    :param user: Utilisateur actuel.
+    :type user: User
     :return: Dictionnaire contenant l'état du projet.
     :rtype: ProjectStateResponse
     :raises HTTPException: Si le projet n'existe pas.
@@ -196,7 +198,7 @@ def get_project_state(nom: str, db: Session = Depends(get_db)):
 
 
 @project_routeur.put("/{nom}/state", response_model=ProjectStateResponse)
-def update_project_state(nom: str, state_data: ProjectStateBase, db: Session = Depends(get_db)):
+def update_project_state(nom: str, state_data: ProjectStateBase, db: Session = Depends(get_db), user: User = Depends(current_user)):
     """
     Met à jour l'état du projet identifié par son nom.
 
@@ -206,6 +208,8 @@ def update_project_state(nom: str, state_data: ProjectStateBase, db: Session = D
     :type state_data: ProjectStateBase
     :param db: Session de base de données.
     :type db: Session
+    :param user: Utilisateur actuel.
+    :type user: User
     :return: Dictionnaire contenant l'état mis à jour du projet.
     :rtype: ProjectStateResponse
     :raises HTTPException: Si le projet n'existe pas ou l'état est invalide.
@@ -245,12 +249,16 @@ def update_project_state(nom: str, state_data: ProjectStateBase, db: Session = D
 
 
 @project_routeur.get("/{nom}/etape")
-def get_project_steps(nom: str, db: Session = Depends(get_db)):
+def get_project_steps(nom: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
     """
     Récupère les étapes du projet identifié par son nom.
 
     :param nom: Nom du projet.
+    :type nom: str
     :param db: Session de base de données.
+    :type db: Session
+    :param user: Utilisateur actuel.
+    :type user: User
     :return: Dictionnaire contenant la liste des étapes du projet.
     :raises HTTPException: Si le projet n'existe pas.
     """
@@ -290,7 +298,7 @@ def get_project_steps(nom: str, db: Session = Depends(get_db)):
 
 
 @project_routeur.get("/{nom}/nom")
-def get_project_name(nom: str, db: Session = Depends(get_db)):
+def get_project_name(nom: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
     """
     Récupère le nom du projet.
 
@@ -298,6 +306,8 @@ def get_project_name(nom: str, db: Session = Depends(get_db)):
     :type nom: str
     :param db: Session de base de données.
     :type db: Session
+    :param user: Utilisateur actuel.
+    :type user: User
     :return: Dictionnaire contenant le nom du projet.
     :rtype: dict
     :raises HTTPException: Si le projet n'existe pas.
@@ -309,12 +319,16 @@ def get_project_name(nom: str, db: Session = Depends(get_db)):
 
 
 @project_routeur.get("/{nom}/users", response_model=dict)
-def get_project_users(nom: str, db: Session = Depends(get_db)):
+def get_project_users(nom: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
     """
     Récupère la liste des utilisateurs associés au projet avec un indicateur d'administrateur.
 
     :param nom: Nom du projet.
+    :type nom: str
     :param db: Session de base de données.
+    :type db: Session
+    :param user: Utilisateur actuel.
+    :type user: User
     :return: Dictionnaire contenant la liste des utilisateurs du projet et leur statut d'administrateur.
     :raises HTTPException: Si le projet n'existe pas.
     """
@@ -348,7 +362,7 @@ def get_project_users(nom: str, db: Session = Depends(get_db)):
 
 
 @project_routeur.put("/{nom}/users/{id}/role")
-def update_project_user_role(nom: str, id: int, role: str, db: Session = Depends(get_db)):
+def update_project_user_role(nom: str, id: int, role: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
     """
     Met à jour le rôle d'un membre du projet.
 
@@ -360,6 +374,8 @@ def update_project_user_role(nom: str, id: int, role: str, db: Session = Depends
     :type role: str
     :param db: Session de base de données.
     :type db: Session
+    :param user: Utilisateur actuel.
+    :type user: User
     :return: Dictionnaire contenant un message de confirmation.
     :rtype: dict
     :raises HTTPException: Si le projet, l'utilisateur ou le rôle n'existe pas.
@@ -386,7 +402,7 @@ def update_project_user_role(nom: str, id: int, role: str, db: Session = Depends
 
 
 @project_routeur.get("/{nom}/", response_model=ProjectResponse)
-def get_project_by_name(nom: str, db: Session = Depends(get_db)):
+def get_project_by_name(nom: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
     """
     Récupère les informations complètes d'un projet à partir de son nom.
 
@@ -394,6 +410,8 @@ def get_project_by_name(nom: str, db: Session = Depends(get_db)):
     :type nom: str
     :param db: Session de base de données.
     :type db: Session
+    :param user: Utilisateur actuel.
+    :type user: User
     :return: Les informations complètes du projet.
     :rtype: ProjectResponse
     :raises HTTPException: Si le projet n'existe pas.
@@ -405,7 +423,7 @@ def get_project_by_name(nom: str, db: Session = Depends(get_db)):
 
 
 @project_routeur.put("/{nom}/", response_model=ProjectResponse)
-def update_project_by_name(nom: str, project_update: ProjectUpdate, db: Session = Depends(get_db)):
+def update_project_by_name(nom: str, project_update: ProjectUpdate, db: Session = Depends(get_db), user: User = Depends(current_user)):
     """
     Met à jour un projet en se basant sur son nom.
 
@@ -415,6 +433,8 @@ def update_project_by_name(nom: str, project_update: ProjectUpdate, db: Session 
     :type project_update: ProjectUpdate
     :param db: Session de base de données.
     :type db: Session
+    :param user: Utilisateur actuel.
+    :type user: User
     :return: Dictionnaire contenant le projet mis à jour.
     :rtype: ProjectResponse
     :raises HTTPException: Si le projet n'existe pas.
@@ -434,7 +454,7 @@ def update_project_by_name(nom: str, project_update: ProjectUpdate, db: Session 
 
 
 @project_routeur.put("/{nom}/archive", response_model=dict)
-def archive_project_by_name(nom: str, db: Session = Depends(get_db)):
+def archive_project_by_name(nom: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
     """
     Archive un projet en se basant sur son nom.
 
@@ -442,6 +462,8 @@ def archive_project_by_name(nom: str, db: Session = Depends(get_db)):
     :type nom: str
     :param db: Session de base de données.
     :type db: Session
+    :param user: Utilisateur actuel.
+    :type user: User
     :return: Dictionnaire contenant un message de confirmation.
     :rtype: dict
     :raises HTTPException: Si le projet n'existe pas.
@@ -455,7 +477,7 @@ def archive_project_by_name(nom: str, db: Session = Depends(get_db)):
 
 
 @project_routeur.post("/{nom}/timeline_item/steps", response_model=StepResponse)
-def add_project_step(nom: str, step_data: StepCreate, db: Session = Depends(get_db)):
+def add_project_step(nom: str, step_data: StepCreate, db: Session = Depends(get_db), user: User = Depends(current_user)):
     """
     Ajoute une étape au projet identifié par son nom.
 
@@ -465,6 +487,8 @@ def add_project_step(nom: str, step_data: StepCreate, db: Session = Depends(get_
     :type step_data: StepCreate
     :param db: Session de base de données.
     :type db: Session
+    :param user: Utilisateur actuel.
+    :type user: User
     :return: Dictionnaire contenant l'étape nouvellement créée.
     :rtype: StepResponse
     :raises HTTPException: Si le projet ou le type d'étape n'existe pas.
@@ -499,7 +523,7 @@ def add_project_step(nom: str, step_data: StepCreate, db: Session = Depends(get_
 
 @project_routeur.put("/{nom}/timeline_item/steps/{step_id}", response_model=StepResponse)
 def update_project_step(
-    nom: str, step_id: int, step_update: StepUpdate, db: Session = Depends(get_db)
+    nom: str, step_id: int, step_update: StepUpdate, db: Session = Depends(get_db), user: User = Depends(current_user)
 ):
     """
     Modifie une étape du projet identifié par son nom et l'ID de l'étape.
@@ -512,6 +536,8 @@ def update_project_step(
     :type step_update: StepUpdate
     :param db: Session de base de données.
     :type db: Session
+    :param user: Utilisateur actuel.
+    :type user: User
     :return: L'étape mise à jour.
     :rtype: StepResponse
     :raises HTTPException: Si le projet ou l'étape n'existe pas.
@@ -551,7 +577,7 @@ def update_project_step(
 
 
 @project_routeur.delete("/{nom}/timeline_item/steps/{step_id}", response_model=dict)
-def delete_project_step(nom: str, step_id: int, db: Session = Depends(get_db)):
+def delete_project_step(nom: str, step_id: int, db: Session = Depends(get_db), user: User = Depends(current_user)):
     """
     Supprime une étape du projet identifié par son nom et l'ID de l'étape.
 
@@ -561,23 +587,11 @@ def delete_project_step(nom: str, step_id: int, db: Session = Depends(get_db)):
     :type step_id: int
     :param db: Session de base de données.
     :type db: Session
+    :param user: Utilisateur actuel.
+    :type user: User
     :return: Dictionnaire contenant un message de confirmation.
     :rtype: dict
     :raises HTTPException: Si le projet ou l'étape n'existe pas.
-    """
-    # Vérifier que le projet existe
-    """
-    Supprime une étape du projet identifié par son nom et l'ID de l'étape.
-
-    :param nom: Nom du projet.
-    :type nom: str
-    :param step_id: ID de l'étape à supprimer.
-    :type step_id: int
-    :param db: Session de base de données.
-    :type db: Session
-    :return: Dictionnaire contenant un message de confirmation.
-    :rtype: dict
-    :raises HTTPException: Si le projet ou l'étape n'existe
     """
     project = db.query(Project).filter(Project.nom == nom).first()
     if not project:
@@ -597,12 +611,14 @@ def delete_project_step(nom: str, step_id: int, db: Session = Depends(get_db)):
 
 
 @project_routeur.get("/active")
-def get_active_projects(db: Session = Depends(get_db)):
+def get_active_projects(db: Session = Depends(get_db), user: User = Depends(current_user)):
     """
     Récupère uniquement les projets actifs (non archivés).
 
     :param db: Session de base de données.
     :type db: Session
+    :param user: Utilisateur actuel.
+    :type user: User
     :return: Dictionnaire contenant la liste des projets actifs.
     :rtype: dict
     """
@@ -611,12 +627,14 @@ def get_active_projects(db: Session = Depends(get_db)):
 
 
 @project_routeur.get("/archived")
-def get_archived_projects(db: Session = Depends(get_db)):
+def get_archived_projects(db: Session = Depends(get_db), user: User = Depends(current_user)):
     """
     Récupère uniquement les projets archivés.
 
     :param db: Session de base de données.
     :type db: Session
+    :param user: Utilisateur actuel.
+    :type user: User
     :return: Dictionnaire contenant la liste des projets archivés.
     :rtype: dict
     """
