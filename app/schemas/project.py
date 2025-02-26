@@ -135,7 +135,21 @@ class ProjectStateResponse(ProjectStateBase):
 class ProjectMembershipStatus(BaseModel):
     """
     Schéma de sortie décrivant la participation d'un utilisateur à un projet.
+
+    :param project_name: Nom du projet.
+    :type project_name: str
+    :param is_admin: Indique si l'utilisateur est administrateur du projet.
+    :type is_admin: bool
+    :param is_archived: Indique si le projet est archivé.
+    :type is_archived: bool
+    :param debut: Date de début du projet.
+    :type debut: date
+    :param fin: Date de fin du projet.
+    :type fin: date
     """
 
     project_name: str
     is_admin: bool
+    is_archived: bool
+    debut: date
+    fin: date
