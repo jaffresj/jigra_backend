@@ -1,7 +1,20 @@
+"""
+Module `files.py` de l'API FastAPI pour la gestion des fichiers d'un projet.
+
+Ce module contient les routes et fonctions pour la gestion des fichiers d'un projet,
+permettant de déposer, lister, télécharger et supprimer des fichiers dans le cadre d'un projet.
+
+## **Fonctionnalités principales :** 
+- Déposer un fichier dans un projet
+- Lister les fichiers d'un projet
+- Télécharger un fichier d'un projet
+- Supprimer un fichier d'un projet
+"""
 import os
 from app.models.user import User
 from app.utils.security import current_user
 from fastapi import APIRouter, Depends, UploadFile, File, HTTPException
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 # On importe la config
@@ -156,3 +169,39 @@ async def delete_file_projet(
         "nom_etape": nom_etape,
         "nom_fichier": nom,
     }
+
+
+@files_router.get("/{auteur}/{nom_etape}/{nom}", response_model=dict)
+async def download_file_projet(
+    project_id: int,
+    auteur: str,
+    nom_etape: str,
+    nom: str,
+    db: Session = Depends(get_db),
+    user: User = Depends(current_user),
+):
+    """
+    Télécharger un fichier d'un projet pour un auteur et une étape donnés.
+
+    :param project_id: ID du projet
+    :param auteur: Auteur du fichier
+    :param nom_etape: Nom de l'étape
+    :param nom: Nom du fichier
+    :param db: Session de base de données
+    :param user: Utilisateur actuel
+    :return: Renvoie le fichier via FileResponse
+    :raises HTTPException: Projet ou fichier introuvable
+    """
+    # Vérifier l'existence du projet
+    project = db.query(Project).filter(Project.id == project_id).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="Projet inexistant")
+    
+    # Construire le chemin complet du fichier
+    file_path = os.path.join(UPLOAD_DIR, str(project_id), auteur, nom_etape, nom)
+    
+    if not os.path.isfile(file_path):
+        raise HTTPException(status_code=404, detail="Fichier introuvable")
+    
+    # Renvoie le fichier pour téléchargement
+    return FileResponse(file_path, filename=nom)
