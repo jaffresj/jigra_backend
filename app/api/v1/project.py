@@ -308,28 +308,43 @@ def get_project_name(nom: str, db: Session = Depends(get_db)):
     return {"nom": project.nom}
 
 
-@project_routeur.get("/{nom}/users")
+@project_routeur.get("/{nom}/users", response_model=dict)
 def get_project_users(nom: str, db: Session = Depends(get_db)):
     """
-    Récupère la liste des utilisateurs associés au projet.
+    Récupère la liste des utilisateurs associés au projet avec un indicateur d'administrateur.
 
     :param nom: Nom du projet.
-    :type nom: str
     :param db: Session de base de données.
-    :type db: Session
-    :return: Dictionnaire contenant la liste des utilisateurs du projet.
-    :rtype: dict
+    :return: Dictionnaire contenant la liste des utilisateurs du projet et leur statut d'administrateur.
     :raises HTTPException: Si le projet n'existe pas.
     """
     project = db.query(Project).filter(Project.nom == nom).first()
     if not project:
         raise HTTPException(status_code=400, detail="Can't find this project")
+    
+    # Récupérer la liste des utilisateurs du projet
     users = getattr(project, "users", [])
 
+    # Récupérer les identifiants des administrateurs du projet
+    admin_ids = {pa.user_fk for pa in db.query(ProjectAdmin).filter(ProjectAdmin.project_fk == project.id).all()}
+
+    # Construire la liste de dictionnaires utilisateurs en ajoutant le flag 'is_admin'
+    result_users = []
     for user in users:
+        # Pour ne pas exposer le mot de passe, on le retire (selon la méthode utilisée pour le sérialiser)
         user.password = None
 
-    return {"users": users}
+        user_dict = {
+            "id": user.id,
+            "nom": user.nom,
+            "prenom": user.prenom,
+            "mail": user.mail,
+            "is_admin": user.id in admin_ids,
+        }
+        result_users.append(user_dict)
+
+    return {"users": result_users}
+
 
 
 @project_routeur.put("/{nom}/users/{id}/role")
