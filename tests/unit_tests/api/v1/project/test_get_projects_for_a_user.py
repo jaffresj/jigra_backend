@@ -27,6 +27,7 @@ auxquels l'utilisateur connecté appartient, en précisant s'il est administrate
     n'est **membre d'aucun projet**.
 """
 
+from datetime import date
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
@@ -59,9 +60,21 @@ def test_get_projects_for_a_user_with_projects(client: TestClient, db_session: S
     dummy_user = db_session.query(User).filter(User.id == 1).first()
     assert dummy_user is not None
 
-    # 2️⃣ Créer deux projets
-    project1 = Project(nom="Project1", description="Premier projet", archived=False)
-    project2 = Project(nom="Project2", description="Second projet", archived=False)
+    # 2️⃣ Créer deux projets avec des objets date pour debut et fin
+    project1 = Project(
+        nom="Project1",
+        description="Premier projet",
+        archived=False,
+        debut=date(2021, 1, 1),
+        fin=date(2021, 1, 31)
+    )
+    project2 = Project(
+        nom="Project2",
+        description="Second projet",
+        archived=False,
+        debut=date(2021, 2, 1),
+        fin=date(2021, 2, 28)
+    )
     db_session.add_all([project1, project2])
     db_session.commit()
     db_session.refresh(project1)
@@ -92,7 +105,7 @@ def test_get_projects_for_a_user_with_projects(client: TestClient, db_session: S
     projects_dict = {item["project_name"]: item["is_admin"] for item in data}
 
     assert projects_dict.get("Project1") is False  # Pas admin
-    assert projects_dict.get("Project2") is True  # Admin ✅
+    assert projects_dict.get("Project2") is True   # Admin
 
 
 def test_get_projects_for_a_user_no_projects(client: TestClient, db_session: Session):
@@ -129,4 +142,4 @@ def test_get_projects_for_a_user_no_projects(client: TestClient, db_session: Ses
     # 5️⃣ Vérifier que la réponse est une liste vide
     data = response.json()
     assert isinstance(data, list)
-    assert len(data) == 0  # ✅ Aucun projet retourné
+    assert len(data) == 0  # Aucun projet retourné
