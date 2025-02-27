@@ -67,6 +67,7 @@ from app.schemas.project import (
 )
 from app.schemas.step import StepCreate, StepResponse, StepUpdate
 from app.utils.notification import notify_user
+from app.models.notification_preference import NotificationPreference
 from app.utils.security import current_user
 
 project_routeur = APIRouter(prefix="/projet", tags=["project"])
@@ -113,7 +114,18 @@ def create_project(
     db.refresh(new_project)
 
     new_project.users.append(user)
+    db.commit()
 
+    # Créer les notifications préférences à true pour le créateur du projet
+    new_notification_preference = NotificationPreference(
+        user_fk=user.id, 
+        project_fk=new_project.id, 
+        notify_message=True, 
+        notify_added=True, 
+        notify_removed=True, 
+        notify_promoted=True
+    )
+    db.add(new_notification_preference)
     db.commit()
 
     # Créer l'association entre le projet et son état
@@ -768,6 +780,18 @@ def add_project_user(
 
     # Ajouter l'utilisateur au projet
     project.users.append(new_member)
+    db.commit()
+
+    # Créer les notifications préférences à true pour le nouvel utilisateur
+    new_notification_preference = NotificationPreference(
+        user_fk=new_member.id, 
+        project_fk=project.id, 
+        notify_message=True, 
+        notify_added=True, 
+        notify_removed=True, 
+        notify_promoted=True
+    )
+    db.add(new_notification_preference)
     db.commit()
 
     new_member_id = getattr(new_member, "id")
