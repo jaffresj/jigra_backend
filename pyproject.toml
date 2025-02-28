@@ -59,7 +59,7 @@ dependencies = [
     "trove-classifiers (==2025.1.15.22)",
     "typing-extensions (==4.12.2)",
     "urllib3 (==2.3.0)",
-    "uvicorn (==0.34.0)",
+    "uvicorn[standard]==0.34.0",
     "virtualenv (==20.29.2)",
     "xattr (==1.1.4)",
     "zipp (==3.21.0)",
