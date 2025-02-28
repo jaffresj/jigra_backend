@@ -13,8 +13,7 @@ client = TestClient(app)
 
 def test_changer_mot_de_passe_success(db_session: Session, fake_user):
     """Test le changement de mot de passe avec un token valide."""
-    token = create_access_token({"sub": "test@example.com"})
-
+    token = create_access_token({"sub": str(fake_user.id)})
     response = client.post(
         "/api/v1/users/changer_mot_de_passe",
         json={"token": token, "mot_de_passe": "newpassword"},

@@ -54,12 +54,11 @@ def reset_password(password_reset: PasswordReset, db: Session = Depends(get_db))
     Change le mot de passe via un token de récupération.
     """
     try:
-        payload = decode_access_token(password_reset.token)
-        user_email = payload["sub"]
+        token_payload = decode_access_token(password_reset.token)
+        user_id = token_payload["sub"]
     except Exception:
         raise HTTPException(status_code=400, detail="Invalid token")
-
-    user = db.query(User).filter(User.mail == user_email).first()
+    user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
 
@@ -76,9 +75,10 @@ def change_password(
 ):
     try:
         token_payload = decode_access_token(token)
+        user_id = token_payload["sub"]
     except Exception:
         raise HTTPException(status_code=400, detail="Invalid token")
-    user = db.query(User).filter(User.id == token_payload["sub"]).first()
+    user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     if not verify_password(payload.old_password, user.mot_de_passe):
