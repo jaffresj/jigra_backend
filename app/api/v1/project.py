@@ -78,17 +78,18 @@ def create_project(
     project_data: ProjectCreate, db: Session = Depends(get_db), user: User = Depends(current_user)
 ):
     """
-    Crée un nouveau projet.
+    Crée un nouveau projet et ajoute les utilisateurs spécifiés.
 
     :param project_data: Données du projet à créer.
     :type project_data: ProjectCreate
     :param db: Session de base de données.
     :type db: Session
-    :param user: Utilisateur actuel.
+    :param user: Utilisateur actuel (créateur du projet).
     :type user: User
     :return: Le projet nouvellement créé.
     :rtype: ProjectResponse
-    :raises HTTPException: Si les dates sont invalides, l'état est invalide ou le projet existe déjà.
+    :raises HTTPException: Si les dates sont invalides, l'état est invalide,
+     un utilisateur est introuvable ou le projet existe déjà.
     """
     if project_data.debut and project_data.fin and project_data.fin < project_data.debut:
         raise HTTPException(status_code=400, detail="Can't assign those dates")
@@ -102,6 +103,7 @@ def create_project(
     if existing:
         raise HTTPException(status_code=400, detail="Project with this name already exists")
 
+    # Création du projet
     new_project = Project(
         nom=project_data.nom,
         description=project_data.description,
@@ -113,34 +115,46 @@ def create_project(
     db.flush()  # Envoie l'objet dans la BD pour qu'il devienne persistant
     db.refresh(new_project)
 
+    # Ajouter le créateur du projet
     new_project.users.append(user)
+
+    # Ajouter les autres utilisateurs spécifiés
+    users_to_add = db.query(User).filter(User.id.in_(project_data.users)).all()
+
+    if len(users_to_add) != len(project_data.users):
+        raise HTTPException(status_code=400, detail="One or more users not found")
+
+    new_project.users.extend(users_to_add)
+
     db.commit()
 
-    # Créer les notifications préférences à true pour le créateur du projet
-    new_notification_preference = NotificationPreference(
-        user_fk=user.id, 
-        project_fk=new_project.id, 
-        notify_message=True, 
-        notify_added=True, 
-        notify_removed=True, 
-        notify_promoted=True
-    )
-    db.add(new_notification_preference)
+    # Créer les préférences de notification pour chaque utilisateur ajouté
+    for member in new_project.users:
+        new_notification_preference = NotificationPreference(
+            user_fk=member.id,
+            project_fk=new_project.id,
+            notify_message=True,
+            notify_added=True,
+            notify_removed=True,
+            notify_promoted=True,
+        )
+        db.add(new_notification_preference)
+
     db.commit()
 
     # Créer l'association entre le projet et son état
     project_state_association = ProjectStateAssociation(
         project_fk=new_project.id,
         state_fk=(
-            project_state.state.value
-            if hasattr(project_state.state, "value")
-            else project_state.state
+            project_state.state
+            if isinstance(project_state.state, str)
+            else project_state.state.value
         ),
     )
     db.add(project_state_association)
     db.commit()
 
-    # Ajouter l'utilisateur comme administrateur du projet
+    # Ajouter le créateur du projet comme administrateur
     project_admin = ProjectAdmin(project_fk=new_project.id, user_fk=user.id)
     db.add(project_admin)
     db.commit()
@@ -210,7 +224,12 @@ def get_project_state(nom: str, db: Session = Depends(get_db), user: User = Depe
 
 
 @project_routeur.put("/{nom}/state", response_model=ProjectStateResponse)
-def update_project_state(nom: str, state_data: ProjectStateBase, db: Session = Depends(get_db), user: User = Depends(current_user)):
+def update_project_state(
+    nom: str,
+    state_data: ProjectStateBase,
+    db: Session = Depends(get_db),
+    user: User = Depends(current_user),
+):
     """
     Met à jour l'état du projet identifié par son nom.
 
@@ -347,12 +366,15 @@ def get_project_users(nom: str, db: Session = Depends(get_db), user: User = Depe
     project = db.query(Project).filter(Project.nom == nom).first()
     if not project:
         raise HTTPException(status_code=400, detail="Can't find this project")
-    
+
     # Récupérer la liste des utilisateurs du projet
     users = getattr(project, "users", [])
 
     # Récupérer les identifiants des administrateurs du projet
-    admin_ids = {pa.user_fk for pa in db.query(ProjectAdmin).filter(ProjectAdmin.project_fk == project.id).all()}
+    admin_ids = {
+        pa.user_fk
+        for pa in db.query(ProjectAdmin).filter(ProjectAdmin.project_fk == project.id).all()
+    }
 
     # Construire la liste de dictionnaires utilisateurs en ajoutant le flag 'is_admin'
     result_users = []
@@ -372,9 +394,10 @@ def get_project_users(nom: str, db: Session = Depends(get_db), user: User = Depe
     return {"users": result_users}
 
 
-
 @project_routeur.put("/{nom}/users/{id}/role")
-def update_project_user_role(nom: str, id: int, role: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
+def update_project_user_role(
+    nom: str, id: int, role: str, db: Session = Depends(get_db), user: User = Depends(current_user)
+):
     """
     Met à jour le rôle d'un membre du projet.
 
@@ -414,7 +437,9 @@ def update_project_user_role(nom: str, id: int, role: str, db: Session = Depends
 
 
 @project_routeur.get("/{nom}/", response_model=ProjectResponse)
-def get_project_by_name(nom: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
+def get_project_by_name(
+    nom: str, db: Session = Depends(get_db), user: User = Depends(current_user)
+):
     """
     Récupère les informations complètes d'un projet à partir de son nom.
 
@@ -435,7 +460,12 @@ def get_project_by_name(nom: str, db: Session = Depends(get_db), user: User = De
 
 
 @project_routeur.put("/{nom}/", response_model=ProjectResponse)
-def update_project_by_name(nom: str, project_update: ProjectUpdate, db: Session = Depends(get_db), user: User = Depends(current_user)):
+def update_project_by_name(
+    nom: str,
+    project_update: ProjectUpdate,
+    db: Session = Depends(get_db),
+    user: User = Depends(current_user),
+):
     """
     Met à jour un projet en se basant sur son nom.
 
@@ -466,7 +496,9 @@ def update_project_by_name(nom: str, project_update: ProjectUpdate, db: Session 
 
 
 @project_routeur.put("/{nom}/archive", response_model=dict)
-def archive_project_by_name(nom: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
+def archive_project_by_name(
+    nom: str, db: Session = Depends(get_db), user: User = Depends(current_user)
+):
     """
     Archive un projet en se basant sur son nom.
 
@@ -489,7 +521,12 @@ def archive_project_by_name(nom: str, db: Session = Depends(get_db), user: User 
 
 
 @project_routeur.post("/{nom}/timeline_item/steps", response_model=StepResponse)
-def add_project_step(nom: str, step_data: StepCreate, db: Session = Depends(get_db), user: User = Depends(current_user)):
+def add_project_step(
+    nom: str,
+    step_data: StepCreate,
+    db: Session = Depends(get_db),
+    user: User = Depends(current_user),
+):
     """
     Ajoute une étape au projet identifié par son nom.
 
@@ -535,7 +572,11 @@ def add_project_step(nom: str, step_data: StepCreate, db: Session = Depends(get_
 
 @project_routeur.put("/{nom}/timeline_item/steps/{step_id}", response_model=StepResponse)
 def update_project_step(
-    nom: str, step_id: int, step_update: StepUpdate, db: Session = Depends(get_db), user: User = Depends(current_user)
+    nom: str,
+    step_id: int,
+    step_update: StepUpdate,
+    db: Session = Depends(get_db),
+    user: User = Depends(current_user),
 ):
     """
     Modifie une étape du projet identifié par son nom et l'ID de l'étape.
@@ -589,7 +630,9 @@ def update_project_step(
 
 
 @project_routeur.delete("/{nom}/timeline_item/steps/{step_id}", response_model=dict)
-def delete_project_step(nom: str, step_id: int, db: Session = Depends(get_db), user: User = Depends(current_user)):
+def delete_project_step(
+    nom: str, step_id: int, db: Session = Depends(get_db), user: User = Depends(current_user)
+):
     """
     Supprime une étape du projet identifié par son nom et l'ID de l'étape.
 
@@ -784,12 +827,12 @@ def add_project_user(
 
     # Créer les notifications préférences à true pour le nouvel utilisateur
     new_notification_preference = NotificationPreference(
-        user_fk=new_member.id, 
-        project_fk=project.id, 
-        notify_message=True, 
-        notify_added=True, 
-        notify_removed=True, 
-        notify_promoted=True
+        user_fk=new_member.id,
+        project_fk=project.id,
+        notify_message=True,
+        notify_added=True,
+        notify_removed=True,
+        notify_promoted=True,
     )
     db.add(new_notification_preference)
     db.commit()
